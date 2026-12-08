@@ -343,7 +343,7 @@ const titleCase = (s) =>
     .replace(/[-_]+/g, " ")
     .replace(/(^|\s)\p{L}/gu, (x) => x.toUpperCase());
 
-const usd = (n) => `$${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const usd = (n) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} USD`;
 const isoDay = (s) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : null; // dd/mm/yyyy (CMS tiếng Việt)

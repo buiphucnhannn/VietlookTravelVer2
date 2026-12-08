@@ -20,6 +20,9 @@ import { buildPaymentUrl, mapStatus, verifyResult } from "./ninepay.adapter.js";
  *   không bao giờ lấy số trình duyệt gửi). Các form khác (xe, visa, thiết kế tour…) cần báo giá trước → chưa thanh toán.
  * - Tiền: giá tour (USD) × tỷ lệ cọc (CMS, mặc định 100%) → đổi sang VND theo tỷ giá tự động (fx.service),
  *   làm tròn lên 1.000đ. Đã cọc → lượt sau trả phần còn lại.
+ * - Phí thanh toán online (CMS: % + phí cố định USD, mặc định 0): giá tour chưa gồm phí quẹt thẻ / chuyển khoản →
+ *   cộng phí vào số tiền gửi sang 9Pay. amountUsd của lượt vẫn là PHẦN GIÁ TOUR (để tính còn nợ bao nhiêu);
+ *   feeUsd = phí; amount (VND) = (amountUsd + feeUsd) × tỷ giá.
  * - Mỗi lần bấm "Thanh toán" = 1 lượt (payments[]), mã hoá đơn <mã đơn>-<số lượt>.
  * - Kết quả từ 9Pay (trình duyệt quay về + IPN máy chủ ↔ máy chủ): kiểm checksum, khớp mã hoá đơn + số tiền,
  *   ghi nhận NGUYÊN TỬ đúng 1 lần → nhận 2 lần cũng không gửi email / ghi nhật ký trùng.
@@ -101,21 +104,43 @@ export function amountDue(e, depositPercent = 100) {
     : { usd: round2((total * pct) / 100), kind: "deposit" };
 }
 
-/** Báo giá thanh toán (đưa cho website hiển thị) */
-export async function quote(e, depositPercent) {
+/**
+ * Phí thanh toán online (USD) cho số tiền tour `usd` của lượt này: usd × % + phí cố định, làm tròn 2 số lẻ.
+ * Không có tiền phải trả → không thu phí.
+ */
+export function onlineFee(usd, { feePercent = 0, feeFixedUsd = 0 } = {}) {
+  if (!(usd > 0)) return 0;
+  const pct = Math.min(10, Math.max(0, Number(feePercent) || 0));
+  const fixed = Math.min(50, Math.max(0, Number(feeFixedUsd) || 0));
+  return round2((usd * pct) / 100 + fixed);
+}
+
+/** Báo giá thanh toán (đưa cho website hiển thị). fee: { feePercent, feeFixedUsd } từ CMS */
+export async function quote(e, depositPercent, fee = {}) {
   const { usd, kind } = amountDue(e, depositPercent);
+  const feeUsd = onlineFee(usd, fee);
+  const chargeUsd = round2(usd + feeUsd);
   const fx = await fxService.getRate();
   return {
     kind,
     depositPercent,
     totalUsd: Number(e.estimate?.total) || 0,
-    amountUsd: usd,
-    amountVnd: usdToVnd(usd, fx.rate),
+    amountUsd: usd, // phần giá tour
+    feePercent: feeUsd > 0 ? Number(fee.feePercent) || 0 : 0,
+    feeFixedUsd: feeUsd > 0 ? Number(fee.feeFixedUsd) || 0 : 0,
+    feeUsd,
+    chargeUsd, // tổng khách trả lượt này (tour + phí)
+    amountVnd: usdToVnd(chargeUsd, fx.rate),
     rate: fx.rate,
     rateSource: fx.source,
     rateAt: fx.fetchedAt,
   };
 }
+
+const feeCfg = (s) => ({
+  feePercent: Number(s?.feePercent) || 0,
+  feeFixedUsd: Number(s?.feeFixedUsd) || 0,
+});
 
 /* ---------- Ghi nhật ký (không có request của nhân viên) ---------- */
 
@@ -148,15 +173,19 @@ export const paymentService = {
   async config() {
     const s = await settingsService.paymentCredentials();
     if (isFake()) {
-      // file cờ giả lập có thể ghi 1 số (vd. "30") → thử đặt cọc mà không đụng cài đặt thật
+      // file cờ giả lập có thể ghi "<% cọc> [% phí] [phí cố định USD]" (vd. "30" hoặc "100 3 1")
+      // → thử đặt cọc / phí thanh toán online mà không đụng cài đặt thật
       let pct = s.depositPercent;
+      let fee = feeCfg(s);
       try {
-        const n = Number(readFileSync(FAKE_FLAG_FILE, "utf8").trim());
-        if (Number.isInteger(n) && n >= 10 && n <= 100) pct = n;
+        const [d, fp, ff] = readFileSync(FAKE_FLAG_FILE, "utf8").trim().split(/\s+/).map(Number);
+        if (Number.isInteger(d) && d >= 10 && d <= 100) pct = d;
+        if (fp >= 0 && fp <= 10)
+          fee = { feePercent: fp, feeFixedUsd: ff >= 0 && ff <= 50 ? ff : 0 };
       } catch {
         /* NINEPAY_FAKE=true, không có file */
       }
-      return { enabled: true, fake: true, creds: FAKE_CREDS, depositPercent: pct };
+      return { enabled: true, fake: true, creds: FAKE_CREDS, depositPercent: pct, fee };
     }
     const ready = Boolean(s.enabled && s.merchantKey && s.secretKey && s.checksumKey);
     return {
@@ -164,6 +193,7 @@ export const paymentService = {
       fake: false,
       creds: { merchantKey: s.merchantKey, secretKey: s.secretKey, checksumKey: s.checksumKey },
       depositPercent: s.depositPercent,
+      fee: feeCfg(s),
     };
   },
 
@@ -181,6 +211,8 @@ export const paymentService = {
       enabled: true,
       provider: "9pay",
       depositPercent: cfg.depositPercent,
+      feePercent: cfg.fee.feePercent,
+      feeFixedUsd: cfg.fee.feeFixedUsd,
       currency: "VND",
       priceCurrency: "USD",
       rate: fx.rate,
@@ -197,7 +229,7 @@ export const paymentService = {
     try {
       const cfg = await this.config();
       if (!cfg.enabled || payableReason(enquiry)) return null;
-      const q = await quote(enquiry, cfg.depositPercent);
+      const q = await quote(enquiry, cfg.depositPercent, cfg.fee);
       if (q.amountVnd < MIN_VND || q.amountVnd > MAX_VND) return null;
       return { token: signPayToken(enquiry.code), ...q };
     } catch (err) {
@@ -221,7 +253,7 @@ export const paymentService = {
     const reason = payableReason(e);
     if (reason) throw new ApiError(409, "Đơn này không cần thanh toán online", { code: reason });
 
-    const q = await quote(e, cfg.depositPercent);
+    const q = await quote(e, cfg.depositPercent, cfg.fee);
     if (q.amountVnd < MIN_VND || q.amountVnd > MAX_VND)
       throw new ApiError(409, "Số tiền ngoài hạn mức thanh toán online", {
         code: "AMOUNT_OUT_OF_RANGE",
@@ -251,6 +283,9 @@ export const paymentService = {
       amount: q.amountVnd,
       currency: "VND",
       amountUsd: q.amountUsd,
+      feeUsd: q.feeUsd,
+      feePercent: q.feePercent,
+      feeFixedUsd: q.feeFixedUsd,
       rate: q.rate,
       rateSource: q.rateSource,
       status: "pending",

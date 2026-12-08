@@ -411,10 +411,10 @@ const en = {
       "5-7": "5–7 days",
     },
     prices: {
-      "0-100": "Under $100",
-      "100-500": "$100 – $500",
-      "500-1000": "$500 – $1,000",
-      "1000+": "Over $1,000",
+      "0-100": "Under 100 USD",
+      "100-500": "100 – 500 USD",
+      "500-1000": "500 – 1,000 USD",
+      "1000+": "Over 1,000 USD",
     },
     notSureTitle: "Not sure which tour to choose?",
     notSureText:
@@ -712,7 +712,7 @@ const en = {
     faq: [
       {
         q: "How much does a tailor-made Vietnam tour cost?",
-        a: "It depends on hotel class, group size and season. As a guide, private tours with 3★ hotels start around $70–90 per person per day, 4★ from $100–130 and 5★ from $160+. You receive an exact quote for free.",
+        a: "It depends on hotel class, group size and season. As a guide, private tours with 3★ hotels start around 70–90 USD per person per day, 4★ from 100–130 USD and 5★ from 160 USD. You receive an exact quote for free.",
       },
       {
         q: "Is there a minimum group size?",
@@ -841,7 +841,7 @@ const en = {
       { title: "Flight tracking", text: "We follow your flight and adjust pick-up time." },
       {
         title: "Free waiting",
-        text: "Up to 120 minutes free if your flight is delayed, then $5 per hour. A night surcharge may apply if the wait runs into late-night hours.",
+        text: "Up to 120 minutes free if your flight is delayed, then 5 USD per hour. A night surcharge may apply if the wait runs into late-night hours.",
       },
       { title: "Name-sign welcome", text: "Driver sends photo and plate number in advance." },
       { title: "On-board comfort", text: "Air-con, bottled water and phone charging." },
@@ -931,7 +931,7 @@ const en = {
       },
       {
         q: "What if my flight is delayed?",
-        a: "We track your flight and the driver waits for you – the first 120 minutes are free. After that, waiting is charged at $5 per hour (a night surcharge may apply if the pick-up moves into late-night hours).",
+        a: "We track your flight and the driver waits for you – the first 120 minutes are free. After that, waiting is charged at 5 USD per hour (a night surcharge may apply if the pick-up moves into late-night hours).",
       },
       {
         q: "What does the price include?",
@@ -1262,6 +1262,10 @@ const en = {
     charged: "Charged in Vietnamese dong",
     rate: "≈ {rate} ₫/USD",
     restLater: "The remaining {amount} is paid later, before your tour starts.",
+    fee: "Online payment fee {rate}",
+    payTotal: "Total to pay",
+    feeNote:
+      "Tour prices don't include card fees – a {rate} online payment fee is added when you pay via 9Pay.",
     button: "Pay with 9Pay",
     redirecting: "Opening 9Pay…",
     later: "Pay later",

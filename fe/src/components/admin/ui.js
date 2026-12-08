@@ -2289,7 +2289,8 @@ export function useUnsavedGuard(dirty) {
 /** CMS luôn tiếng Việt: "dd/mm/yyyy HH:mm" / "dd/mm/yyyy" (giờ Việt Nam) — dùng chung với website: lib/dates.js */
 export const fmtDateTime = (v) => fmtDateTimeShared(v, "vi");
 export const fmtDate = (v) => fmtDateShared(v, "vi");
-export const fmtUSD = (n) => (n == null ? "—" : `$${Number(n).toLocaleString("en-US")}`);
+export const fmtUSD = (n) =>
+  n == null ? "—" : `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} USD`;
 
 /** Chuỗi đa ngôn ngữ → tiếng Việt / Anh để hiển thị trong CMS */
 export const locText = (v) => v?.vi || v?.en || v?.zh || "";

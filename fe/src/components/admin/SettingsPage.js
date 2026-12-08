@@ -17,6 +17,7 @@ import {
   StringList,
   Toggle,
   fmtDateTime,
+  fmtUSD,
   useUi,
 } from "./ui";
 
@@ -248,7 +249,19 @@ const paymentForm = (d) => ({
   checksumKey: "",
   checksumKeyMode: d.checksumKeySet ? "view" : "edit",
   depositPercent: String(d.depositPercent ?? 100),
+  feePercent: String(d.feePercent ?? 0),
+  feeFixedUsd: String(d.feeFixedUsd ?? 0),
 });
+
+/** Ô số tiền / % có thể bỏ trống (= 0), tối đa `max`, tối đa 2 số lẻ → số; sai → null */
+const feeNumber = (v, max) => {
+  const s = String(v ?? "")
+    .trim()
+    .replace(",", ".");
+  if (s === "") return 0;
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 && n <= max ? Math.round(n * 100) / 100 : null;
+};
 
 const trackingForm = (d) => ({
   gtmId: d?.gtmId ?? "",
@@ -414,6 +427,13 @@ function PaymentCard() {
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const deposit = Number(form.depositPercent);
   const depositOk = Number.isInteger(deposit) && deposit >= 10 && deposit <= 100;
+  const feePercent = feeNumber(form.feePercent, 10);
+  const feeFixedUsd = feeNumber(form.feeFixedUsd, 50);
+  // ví dụ cho nhân viên: tour 1.000 USD, khách trả toàn bộ
+  const feeExample =
+    feePercent != null && feeFixedUsd != null && (feePercent > 0 || feeFixedUsd > 0)
+      ? Math.round(1000 * feePercent + feeFixedUsd * 100) / 100
+      : 0;
   const merchantKey = form.merchantKey.trim();
   const merchantError =
     merchantKey && !SECRET_RULES.ninePay.rx.test(merchantKey)
@@ -444,6 +464,8 @@ function PaymentCard() {
 
   const save = async () => {
     if (!depositOk) return toast.error("Tỷ lệ đặt cọc là số từ 10 đến 100.");
+    if (feePercent == null) return toast.error("Phí thanh toán online là số từ 0 đến 10 (%).");
+    if (feeFixedUsd == null) return toast.error("Phí cố định là số từ 0 đến 50 USD.");
     if (merchantError) return toast.error(merchantError);
     if (badSecret) return toast.error(`${badSecret.label}: ${badSecret.error}`);
     if (form.enabled && missingKey)
@@ -468,6 +490,8 @@ function PaymentCard() {
       clearSecretKey: !form.secretKey && form.secretKeyMode === "clear",
       clearChecksumKey: !form.checksumKey && form.checksumKeyMode === "clear",
       depositPercent: deposit,
+      feePercent,
+      feeFixedUsd,
     };
     const send = (confirmPassword) =>
       api("/settings/payment", {
@@ -577,6 +601,55 @@ function PaymentCard() {
           </div>
         </Field>
         <FxRate fx={data.fx} />
+        <Field
+          label="Phí thanh toán online (%)"
+          hint="Giá tour chưa gồm phí quẹt thẻ / chuyển khoản. Nhập % để cộng phí vào số tiền khách trả qua 9Pay; 0 = không thu phí."
+          error={feePercent == null ? "Nhập số từ 0 đến 10" : ""}
+        >
+          <div className="relative">
+            <Input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={10}
+              step={0.1}
+              value={form.feePercent}
+              onChange={(e) => set({ feePercent: e.target.value })}
+              className="pr-10"
+            />
+            <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm text-slate-400">
+              %
+            </span>
+          </div>
+        </Field>
+        <Field
+          label="Phí cố định mỗi lần thanh toán (USD)"
+          hint="Không bắt buộc. Cộng thêm một khoản cố định cho mỗi lần khách thanh toán; 0 = không có."
+          error={feeFixedUsd == null ? "Nhập số từ 0 đến 50" : ""}
+        >
+          <div className="relative">
+            <Input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={50}
+              step={0.5}
+              value={form.feeFixedUsd}
+              onChange={(e) => set({ feeFixedUsd: e.target.value })}
+              className="pr-14"
+            />
+            <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm text-slate-400">
+              USD
+            </span>
+          </div>
+        </Field>
+        {feeExample > 0 && (
+          <p className="text-sm text-slate-600 md:col-span-2">
+            Ví dụ: tour 1,000 USD, khách trả toàn bộ → phí {fmtUSD(feeExample)}, khách thanh toán{" "}
+            <strong className="text-slate-900">{fmtUSD(1000 + feeExample)}</strong>. Khách thấy rõ
+            dòng phí này trước khi bấm thanh toán.
+          </p>
+        )}
       </div>
 
       {form.enabled && missingKey && (
@@ -691,8 +764,8 @@ function SmallGroupCard() {
             Chỉ áp dụng cho tour chưa có bảng giá theo số khách. Tour đã nhập bảng giá theo số khách
             thì tính theo bảng đó.
             <span className="mt-0.5 block">
-              Ví dụ: tour giá $100/người, 2 khách → cộng 30% = $260 cho cả đoàn. Trẻ em được miễn
-              phí thì không tính vào số khách. Nhập 0 nếu không muốn cộng.
+              Ví dụ: tour giá 100 USD/người, 2 khách → cộng 30% = 260 USD cho cả đoàn. Trẻ em được
+              miễn phí thì không tính vào số khách. Nhập 0 nếu không muốn cộng.
             </span>
           </>
         }

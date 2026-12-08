@@ -1,7 +1,7 @@
 // Bảng giá lấy từ website cũ có cấu trúc không đều (ô gộp dọc, dòng chú thích, không có dòng tiêu đề).
 // Chuẩn hoá trước khi hiển thị để mọi bảng đều thẳng hàng, dễ đọc.
 import { CalendarDays } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, usdText } from "@/lib/utils";
 
 // Là giá khi có số đi kèm đơn vị tiền ("28 USD", "144$", "$95") hoặc số từ 3 chữ số;
 // "Price (USD/PAX)" (tiêu đề cột) không phải giá
@@ -120,7 +120,7 @@ export default function PriceTable({ table }) {
                           : "min-w-56 text-ink/80",
                     )}
                   >
-                    {cell.text}
+                    {usdText(cell.text)}
                   </td>
                 ) : null,
               )}
@@ -192,7 +192,7 @@ const PL = {
 };
 const pl = (k, lang, vars = {}) =>
   Object.entries(vars).reduce((s, [v, x]) => s.replace(`{${v}}`, x), PL[k][lang] ?? PL[k].en);
-const usd = (n) => `$${Number(n).toLocaleString("en-US")}`;
+const usd = (n) => `${Number(n).toLocaleString("en-US")}\u00a0USD`;
 const range = (a, b) => (b == null || b >= 99 ? `${a}+` : a === b ? `${a}` : `${a}–${b}`);
 
 /** Tour có bảng giá có cấu trúc (nhập trong CMS) để hiển thị không */

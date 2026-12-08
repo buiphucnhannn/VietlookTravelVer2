@@ -30,8 +30,11 @@ import {
   queryTransaction,
   verifyResult,
 } from "../src/services/payment/ninepay.adapter.js";
+import { settingsService } from "../src/services/settings.service.js";
+import { paymentSettingsSchema } from "../src/validators/content.validator.js";
 import {
   amountDue,
+  onlineFee,
   paymentService,
   signPayToken,
   verifyPayToken,
@@ -508,6 +511,123 @@ describe("payment.service — tạo link + nhận kết quả", () => {
     assert.equal(rest.amountUsd, 560);
     await paymentService.handleResult(nineResult(rest.invoiceNo, rest.amountVnd));
     assert.equal(docs.get(BOOKING.code).paymentStatus, "paid");
+  });
+});
+
+/* ======================================================================= */
+describe("payment.service — phí thanh toán online", () => {
+  let sent;
+  beforeEach(() => {
+    fxService._reset();
+    sent = [];
+    stub(mailService, "send", async (m) => (sent.push(m), { ok: true }));
+    stub(auditService, "record", () => {});
+  });
+
+  it("onlineFee: % + phí cố định, làm tròn 2 số lẻ; không có tiền / giá trị sai → 0; chặn trần", () => {
+    assert.equal(onlineFee(800, { feePercent: 3 }), 24);
+    assert.equal(onlineFee(240, { feePercent: 2.5, feeFixedUsd: 1 }), 7);
+    assert.equal(onlineFee(99.99, { feePercent: 3.3 }), 3.3);
+    assert.equal(onlineFee(800, {}), 0);
+    assert.equal(onlineFee(0, { feePercent: 3, feeFixedUsd: 1 }), 0);
+    assert.equal(onlineFee(800, { feePercent: "x" }), 0);
+    assert.equal(onlineFee(100, { feePercent: 99, feeFixedUsd: 999 }), 60); // tối đa 10% + 50 USD
+  });
+
+  it("mặc định 0% → số tiền như cũ, không có dòng phí", async () => {
+    fakeDb({ payment: enabledSettings() });
+    const offer = await paymentService.offerFor(BOOKING);
+    assert.equal(offer.feeUsd, 0);
+    assert.equal(offer.chargeUsd, 800);
+    assert.equal(offer.amountVnd, usdToVnd(800, 25820));
+    assert.equal((await paymentService.publicConfig()).feePercent, 0);
+  });
+
+  it("phí 3% → cấu hình công khai + đề nghị thanh toán + link 9Pay đều gồm phí; lượt ghi tách phí", async () => {
+    const { docs } = fakeDb({ payment: enabledSettings({ feePercent: 3 }), enquiry: BOOKING });
+    const pub = await paymentService.publicConfig();
+    assert.deepEqual([pub.feePercent, pub.feeFixedUsd], [3, 0]);
+
+    const offer = await paymentService.offerFor(BOOKING);
+    assert.deepEqual(
+      [offer.amountUsd, offer.feePercent, offer.feeUsd, offer.chargeUsd],
+      [800, 3, 24, 824],
+    );
+    assert.equal(offer.amountVnd, usdToVnd(824, 25820));
+
+    const r = await startFor(BOOKING.code);
+    const params = decodeBase64Json(new URL(r.url).searchParams.get("baseEncode"));
+    assert.equal(params.amount, usdToVnd(824, 25820), "9Pay thu cả phí");
+    const p = docs.get(BOOKING.code).payments[0];
+    assert.deepEqual(
+      [p.amountUsd, p.feeUsd, p.feePercent, p.amount],
+      [800, 24, 3, usdToVnd(824, 25820)],
+    );
+
+    // trả xong → "Đã thanh toán" (phí không tính vào tiền tour); email có dòng phí
+    await paymentService.handleResult(nineResult(r.invoiceNo, r.amountVnd));
+    assert.equal(docs.get(BOOKING.code).paymentStatus, "paid");
+    await new Promise((res) => setImmediate(res));
+    assert.equal(sent.length, 2);
+    assert.match(sent[0].text, /Phí thanh toán online 3%: \+24 USD/);
+    assert.match(sent[0].text, /Tiền tour: 800 USD/);
+    assert.match(sent[0].text, /824 USD/);
+    assert.match(sent[1].text, /Online payment fee 3%: \+24 USD/);
+  });
+
+  it("đặt cọc 30% + phí 2% + 1 USD: phí tính trên từng lượt; còn lại tính theo tiền tour", async () => {
+    const { docs } = fakeDb({
+      payment: enabledSettings({ depositPercent: 30, feePercent: 2, feeFixedUsd: 1 }),
+      enquiry: BOOKING,
+    });
+    const dep = await startFor(BOOKING.code);
+    assert.deepEqual(
+      [dep.kind, dep.amountUsd, dep.feeUsd, dep.chargeUsd],
+      ["deposit", 240, 5.8, 245.8],
+    );
+    await paymentService.handleResult(nineResult(dep.invoiceNo, dep.amountVnd));
+    assert.equal(docs.get(BOOKING.code).paymentStatus, "deposit");
+
+    const rest = await startFor(BOOKING.code);
+    assert.deepEqual([rest.kind, rest.amountUsd, rest.feeUsd], ["balance", 560, 12.2]);
+    await paymentService.handleResult(nineResult(rest.invoiceNo, rest.amountVnd));
+    assert.equal(docs.get(BOOKING.code).paymentStatus, "paid");
+  });
+
+  it("CMS: kiểm tra ô phí (0–10%, 0–50 USD, 2 số lẻ); lưu / đọc lại; bỏ trống = giữ giá trị cũ", async () => {
+    const parse = (b) => paymentSettingsSchema.safeParse({ accountName: "", ...b });
+    assert.equal(parse({ feePercent: 2.555 }).data.feePercent, 2.56);
+    assert.equal(parse({ feePercent: "3" }).data.feePercent, 3);
+    assert.equal(parse({ feePercent: 0, feeFixedUsd: 0 }).success, true);
+    for (const bad of [
+      { feePercent: 10.5 },
+      { feePercent: -1 },
+      { feeFixedUsd: 51 },
+      { feePercent: "abc" },
+    ])
+      assert.equal(parse(bad).success, false, JSON.stringify(bad));
+    assert.match(parse({ feePercent: 11 }).error.issues[0].message, /tối đa 10%/);
+
+    const { store } = fakeDb({ payment: enabledSettings() });
+    assert.deepEqual(
+      [
+        (await settingsService.getPayment()).feePercent,
+        (await settingsService.getPayment()).feeFixedUsd,
+      ],
+      [0, 0],
+    );
+    const body = { enabled: true, merchantKey: KEYS.merchantKey, accountName: "VL" };
+    const { data } = await settingsService.savePayment({
+      ...body,
+      feePercent: 3,
+      feeFixedUsd: 1.5,
+    });
+    assert.deepEqual([data.feePercent, data.feeFixedUsd], [3, 1.5]);
+    await settingsService.savePayment({ ...body, depositPercent: 50 });
+    assert.deepEqual([store.payment.feePercent, store.payment.feeFixedUsd], [3, 1.5]);
+    // dữ liệu hỏng trong DB → coi như 0
+    store.payment = { ...store.payment, feePercent: 99, feeFixedUsd: "x" };
+    assert.deepEqual((await settingsService.paymentCredentials()).feePercent, 0);
   });
 });
 

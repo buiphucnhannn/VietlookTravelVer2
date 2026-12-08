@@ -27,18 +27,49 @@ export const isCloudinary = (src) =>
 const transform = (width, quality) =>
   `f_auto,${quality && quality > 75 ? `q_${quality}` : "q_auto"},c_limit,w_${width}`;
 
-/** URL ảnh đã tối ưu (dùng được cả ngoài next/image: CSS background, <img> trong HTML bài viết…) */
-export function cdnImage(src, width = 1600, quality) {
+/**
+ * Logo Vietlook in chìm (góc dưới phải, ~12% bề ngang ảnh, mờ 70%) — CHỈ cho ảnh hành trình / album tour.
+ * Logo trắng: /public/images/logo/vietlook-watermark.png, đã đưa lên Cloudinary bằng `npm run images:upload` (be/)
+ * → public_id theo sitePublicId, trong lớp phủ Cloudinary viết "/" thành ":".
+ */
+const WATERMARK_ID = sitePublicId("/images/logo/vietlook-watermark.png").replaceAll("/", ":");
+const WATERMARK = `l_${WATERMARK_ID},fl_relative,w_0.12,o_70/fl_layer_apply,g_south_east,x_0.025,y_0.035`;
+
+/**
+ * URL ảnh đã tối ưu (dùng được cả ngoài next/image: CSS background, <img> trong HTML bài viết…).
+ * opts.watermark: thêm logo Vietlook in chìm (ảnh hành trình / album tour — không dùng cho ảnh bìa, thẻ tour, logo).
+ */
+export function cdnImage(src, width = 1600, quality, { watermark = false } = {}) {
   if (!src || typeof src !== "string") return src;
+  const t = `${transform(width, quality)}${watermark ? `/${WATERMARK}` : ""}`;
   if (isCloudinary(src)) {
-    if (/\/image\/upload\/(f_|q_|c_|w_)/.test(src)) return src; // đã có tham số
-    return src.replace(UPLOAD, `${UPLOAD}${transform(width, quality)}/`);
+    if (/\/image\/upload\/(f_|q_|c_|w_|l_)/.test(src)) return src; // đã có tham số
+    return src.replace(UPLOAD, `${UPLOAD}${t}/`);
   }
   const path = src.split("?")[0];
   if (RASTER.test(path))
     // v1/: public_id có đoạn dạng "v2" (vd. /images/tours/v2/…) sẽ bị Cloudinary hiểu nhầm là số phiên bản → ghi rõ phiên bản
-    return `${BASE}${transform(width, quality)}/v1/${encodeURI(sitePublicId(path))}`;
+    return `${BASE}${t}/v1/${encodeURI(sitePublicId(path))}`;
   return src;
+}
+
+/** Loader cho next/image có logo in chìm: <Image loader={watermarkLoader} …> (chỉ trong client component) */
+export function watermarkLoader({ src, width, quality }) {
+  const out = cdnImage(src, width, quality, { watermark: true });
+  return out === src ? `${src}${src.includes("?") ? "&" : "?"}w=${width}` : out;
+}
+
+/**
+ * HTML hành trình (từ CMS): ảnh Cloudinary trong <img src="…"> → bản thu nhỏ vừa khung + logo in chìm.
+ * Ảnh ngoài / SVG giữ nguyên. Không có ảnh → trả nguyên văn.
+ */
+export function watermarkHtml(html, width = 1200) {
+  if (!html || typeof html !== "string" || !html.includes("<img")) return html;
+  return html.replace(/(<img\b[^>]*?\ssrc=)(["'])(.*?)\2/gi, (m, pre, q, url) => {
+    const raw = url.replace(/&amp;/g, "&");
+    const out = cdnImage(raw, width, undefined, { watermark: true });
+    return out === raw ? m : `${pre}${q}${out}${q}`;
+  });
 }
 
 export default function imageLoader({ src, width, quality }) {

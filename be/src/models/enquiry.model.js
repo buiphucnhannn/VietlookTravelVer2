@@ -16,7 +16,10 @@ const note = new Schema(
   { _id: true },
 );
 
-/** 1 lượt thanh toán online. amount + currency = số tiền gửi sang cổng (VND); amountUsd = phần giá tour (USD) */
+/**
+ * 1 lượt thanh toán online. amount + currency = số tiền gửi sang cổng (VND); amountUsd = phần giá tour (USD);
+ * feeUsd = phí thanh toán online cộng thêm (USD) — amount = (amountUsd + feeUsd) × tỷ giá
+ */
 const payment = new Schema(
   {
     invoiceNo: { type: String, required: true }, // mã gửi 9Pay: <mã đơn>-<lượt>
@@ -25,6 +28,9 @@ const payment = new Schema(
     amount: { type: Number, required: true },
     currency: { type: String, default: "VND" },
     amountUsd: { type: Number, default: null },
+    feeUsd: { type: Number, default: 0 },
+    feePercent: { type: Number, default: 0 },
+    feeFixedUsd: { type: Number, default: 0 },
     rate: { type: Number, default: null }, // tỷ giá USD → VND đã dùng
     rateSource: { type: String, default: "" },
     status: {

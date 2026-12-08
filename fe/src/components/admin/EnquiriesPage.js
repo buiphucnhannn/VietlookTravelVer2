@@ -1260,7 +1260,9 @@ function PaymentsSection({ payments, status, total }) {
                     {fmtVnd(x.amount)}
                   </span>
                   {x.amountUsd != null && (
-                    <span className="text-slate-500">≈ {fmtUSD(x.amountUsd)}</span>
+                    <span className="text-slate-500">
+                      ≈ {fmtUSD(Math.round((x.amountUsd + (Number(x.feeUsd) || 0)) * 100) / 100)}
+                    </span>
                   )}
                   <Badge tone={s.tone}>{s.label}</Badge>
                 </div>
@@ -1268,6 +1270,13 @@ function PaymentsSection({ payments, status, total }) {
                   {ATTEMPT_KIND[x.kind] ?? "Thanh toán"} · {fmtDateTime(x.paidAt || x.createdAt)}
                   {x.rate ? ` · tỷ giá ${Math.round(x.rate).toLocaleString("vi-VN")}đ` : ""}
                 </p>
+                {Number(x.feeUsd) > 0 && (
+                  <p className="mt-1 text-xs text-slate-500">
+                    Gồm tiền tour {fmtUSD(x.amountUsd)} + phí thanh toán online
+                    {x.feePercent > 0 ? ` ${x.feePercent}%` : ""}
+                    {x.feeFixedUsd > 0 ? ` + ${fmtUSD(x.feeFixedUsd)}` : ""}: {fmtUSD(x.feeUsd)}
+                  </p>
+                )}
                 {x.failureReason && (
                   <p className="mt-1 text-xs text-red-600">Lý do: {x.failureReason}</p>
                 )}

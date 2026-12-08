@@ -24,6 +24,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { fill, href, locales, lp, tr } from "@/i18n/config";
 import { cardLabels } from "@/lib/labels";
 import { cn, formatUSD } from "@/lib/utils";
+import { watermarkHtml } from "@/lib/image-loader";
 import { subgrid } from "@/lib/subgrid";
 import { formatCount, formatScore } from "@/lib/review-stats";
 import { fmtDayChip, fmtMonthYear } from "@/lib/dates";
@@ -742,7 +743,7 @@ async function TourPageContent({ params }) {
                       {d.html && (
                         <div
                           className="prose-guide border-t border-border px-5 pt-1 pb-5 text-base sm:px-6"
-                          dangerouslySetInnerHTML={{ __html: d.html }}
+                          dangerouslySetInnerHTML={{ __html: watermarkHtml(d.html) }}
                         />
                       )}
                     </details>

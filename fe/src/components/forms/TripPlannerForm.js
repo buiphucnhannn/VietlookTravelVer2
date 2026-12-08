@@ -285,7 +285,7 @@ export default function TripPlannerForm({ lang, t, c, destinationOptions, compac
             </Field>
             <Field label={t.budget}>
               <Chips
-                options={budgets.map((b) => ({ value: b, label: `$${b}` }))}
+                options={budgets.map((b) => ({ value: b, label: `${b} USD` }))}
                 value={data.budget}
                 onChange={set("budget")}
               />

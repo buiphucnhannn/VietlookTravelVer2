@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
+import { watermarkLoader } from "@/lib/image-loader";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { lockScroll } from "@/components/fx/SmoothScroll";
@@ -12,7 +13,15 @@ import { useA11y } from "@/components/layout/A11y";
  * Popup xem ảnh toàn màn hình: ảnh lớn, nút trước/sau, dải ảnh nhỏ, phím ← → Esc.
  * Render qua portal ra <body> để không bị kẹt trong phần tử cha có transform (vd. dải ảnh chạy marquee).
  */
-export default function Lightbox({ images, index, onClose, onChange, alt = "" }) {
+/** watermark: ảnh lớn có logo Vietlook in chìm (album tour) */
+export default function Lightbox({
+  images,
+  index,
+  onClose,
+  onChange,
+  alt = "",
+  watermark = false,
+}) {
   const n = images.length;
   const a11y = useA11y();
   const thumbs = useRef(null);
@@ -86,6 +95,7 @@ export default function Lightbox({ images, index, onClose, onChange, alt = "" })
           alt={alt}
           fill
           sizes="100vw"
+          {...(watermark && { loader: watermarkLoader })}
           className="pointer-events-none animate-fade-up object-contain sm:p-2 sm:px-20"
         />
         {n > 1 && (

@@ -287,6 +287,8 @@ export const tourSchema = z
     labels: z.array(z.enum(TOUR_LABELS)).max(TOUR_LABELS.length).default([]), // Bán chạy / Độc quyền
     rank: z.coerce.number().int().min(0).max(100_000).default(1000),
     isActive,
+    // Khi ẩn: "/" = chuyển khách về trang chủ (301); "" = không chuyển (trang "không tìm thấy")
+    redirectTo: z.enum(["", "/"]).default(""),
   })
   // Số đêm không quá số ngày (VD 3 ngày 2 đêm, tour trong ngày 1 ngày 0 đêm)
   .refine((t) => t.nights <= t.days, {
@@ -671,6 +673,9 @@ const ninePaySecret = (label) =>
     )
     .optional();
 
+/** 2.345 → 2.35 (số tiền / % chỉ giữ 2 chữ số thập phân) */
+const round2dp = (v) => Math.round(v * 100) / 100;
+
 export const paymentSettingsSchema = z.object({
   provider: z.literal("9pay").default("9pay"),
   enabled: z.boolean().default(false),
@@ -693,6 +698,19 @@ export const paymentSettingsSchema = z.object({
   accountName: str(200), // tên tài khoản nhận tiền (hiển thị nội bộ)
   // Tỷ lệ đặt cọc khi khách thanh toán online: 100 = trả đủ; vd. 30 = cọc 30%
   depositPercent: z.coerce.number().int().min(10).max(100).optional(),
+  // Phí thanh toán online cộng vào số tiền khách trả qua 9Pay (giá tour chưa gồm phí chuyển khoản / quẹt thẻ)
+  feePercent: z.coerce
+    .number({ error: "Phí thanh toán online phải là số" })
+    .min(0, "Phí thanh toán online không được âm")
+    .max(10, "Phí thanh toán online tối đa 10%")
+    .transform(round2dp)
+    .optional(),
+  feeFixedUsd: z.coerce
+    .number({ error: "Phí cố định phải là số" })
+    .min(0, "Phí cố định không được âm")
+    .max(50, "Phí cố định tối đa 50 USD")
+    .transform(round2dp)
+    .optional(),
 });
 
 /* ---------- Đơn / yêu cầu ---------- */

@@ -225,9 +225,9 @@ export const visaProcesses = {
       icon: "card",
       title: { en: "Pay the government fee", zh: "缴纳政府费用", vi: "Nộp phí chính phủ" },
       text: {
-        en: "$25 single entry / $50 multiple entry, paid online.",
+        en: "25 USD single entry / 50 USD multiple entry, paid online.",
         zh: "单次入境 25 美元 / 多次入境 50 美元，在线支付。",
-        vi: "$25 nhập cảnh một lần / $50 nhập cảnh nhiều lần, thanh toán trực tuyến.",
+        vi: "25 USD nhập cảnh một lần / 50 USD nhập cảnh nhiều lần, thanh toán trực tuyến.",
       },
     },
     {

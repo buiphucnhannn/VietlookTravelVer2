@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { formatUSD } from "@/lib/utils";
 import {
+  feeRate,
   fill,
   formatRate,
   formatVND,
@@ -26,6 +27,10 @@ export default function PaymentStep({ lang, code, offer, summary, p }) {
   const thankYou = `${prefix}/thank-you?code=${encodeURIComponent(code)}&type=booking`;
   const deposit = offer.kind === "deposit";
   const rest = Math.max(0, (offer.totalUsd || 0) - (offer.amountUsd || 0));
+  // Phí thanh toán online (CMS): số tiền tour lượt này + phí = tổng khách trả qua 9Pay
+  const feeUsd = Number(offer.feeUsd) || 0;
+  const chargeUsd = Number(offer.chargeUsd) || (offer.amountUsd || 0) + feeUsd;
+  const money = (n) => formatUSD(n, { cents: true });
   const label =
     offer.kind === "balance"
       ? p.payBalance
@@ -99,10 +104,20 @@ export default function PaymentStep({ lang, code, offer, summary, p }) {
           {(deposit || offer.kind === "balance") && (
             <p className="flex justify-between gap-3 border-b border-brand-100 px-4 py-2.5 text-sm text-muted bk-mid:py-2 bk-compact:py-1.5 bk-compact:text-[0.8rem]">
               <span>{p.total}</span>
-              <span className="font-semibold text-ink tabular-nums">
-                {formatUSD(offer.totalUsd)}
-              </span>
+              <span className="font-semibold text-ink tabular-nums">{money(offer.totalUsd)}</span>
             </p>
+          )}
+          {feeUsd > 0 && (
+            <dl className="space-y-1 border-b border-brand-100 px-4 py-2.5 text-sm text-muted bk-mid:py-2 bk-compact:py-1.5 bk-compact:text-[0.8rem]">
+              <div className="flex justify-between gap-3">
+                <dt>{label}</dt>
+                <dd className="font-semibold text-ink tabular-nums">{money(offer.amountUsd)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt>{fill(p.fee, { rate: feeRate(offer) })}</dt>
+                <dd className="font-semibold text-ink tabular-nums">+{money(feeUsd)}</dd>
+              </div>
+            </dl>
           )}
           {/* Mức compact: "Trả ngay" bên trái — số tiền bên phải, ghi chú tỷ giá 1 dòng bên dưới */}
           <div className="px-4 py-5 text-center bk-mid:py-3 bk-compact:flex bk-compact:flex-wrap bk-compact:items-center bk-compact:justify-between bk-compact:gap-x-3 bk-compact:py-2.5 bk-compact:text-left">
@@ -110,11 +125,13 @@ export default function PaymentStep({ lang, code, offer, summary, p }) {
               <p className="text-[11px] font-bold tracking-[0.12em] text-brand-700 uppercase">
                 {p.payNow}
               </p>
-              <p className="mt-0.5 text-sm font-semibold text-ink">{label}</p>
+              <p className="mt-0.5 text-sm font-semibold text-ink">
+                {feeUsd > 0 ? p.payTotal : label}
+              </p>
             </div>
             <div className="bk-compact:text-right">
               <p className="mt-2 text-4xl leading-none font-extrabold text-sun-500 tabular-nums bk-mid:mt-1.5 bk-mid:text-3xl bk-compact:mt-0 bk-compact:text-[1.75rem]">
-                {formatUSD(offer.amountUsd)}
+                {money(chargeUsd)}
               </p>
               <p className="mt-3 text-base font-bold text-ink tabular-nums bk-mid:mt-2 bk-compact:mt-0.5 bk-compact:text-sm">
                 {formatVND(offer.amountVnd)}
@@ -132,7 +149,7 @@ export default function PaymentStep({ lang, code, offer, summary, p }) {
           </div>
           {deposit && rest > 0 && (
             <p className="border-t border-brand-100 bg-white/50 px-4 py-2.5 text-center text-xs leading-relaxed text-pretty text-muted bk-mid:py-2 bk-compact:py-1.5 bk-compact:text-[0.7rem] bk-compact:leading-snug">
-              {fill(p.restLater, { amount: formatUSD(rest) })}
+              {fill(p.restLater, { amount: money(rest) })}
             </p>
           )}
         </div>

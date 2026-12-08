@@ -41,7 +41,7 @@ import ConsentCheckbox, {
   hasFieldErrors,
 } from "@/components/forms/ConsentCheckbox";
 import PaymentStep from "@/components/tours/PaymentStep";
-import { fill } from "@/lib/payment";
+import { feeRate, fill } from "@/lib/payment";
 
 const noopSubscribe = () => () => {};
 // "1 adult" / "2 adults", "1 child" / "2 children" (zh/vi giống nhau ở 2 dạng)
@@ -683,11 +683,16 @@ export default function BookingWidget({ lang, tour, t, c, payment, smallGroup })
             </Field>
             <p className="flex gap-2 text-xs leading-snug text-muted bk-mid:text-[0.7rem]">
               <ShieldCheck className="size-4 shrink-0 text-brand-500" />{" "}
-              {payOnline
-                ? payment.depositPercent < 100
-                  ? fill(p.noteDeposit, { percent: payment.depositPercent })
-                  : p.note
-                : c.noOnlinePayment}
+              <span>
+                {payOnline
+                  ? payment.depositPercent < 100
+                    ? fill(p.noteDeposit, { percent: payment.depositPercent })
+                    : p.note
+                  : c.noOnlinePayment}
+                {payOnline && feeRate(payment) && (
+                  <> {fill(p.feeNote, { rate: feeRate(payment) })}</>
+                )}
+              </span>
             </p>
             <ConsentCheckbox
               id="bk-consent"

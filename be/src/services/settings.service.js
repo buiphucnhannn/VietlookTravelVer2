@@ -70,6 +70,17 @@ const depositOf = (v) => {
   return Number.isInteger(n) && n >= 10 && n <= 100 ? n : 100;
 };
 
+/** Phí thanh toán online cộng vào số tiền khách trả qua 9Pay: % (0–10) + phí cố định (USD, 0–50); thiếu / sai → 0 */
+const numIn = (v, max) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 && n <= max ? Math.round(n * 100) / 100 : 0;
+};
+export const FEE_MAX = Object.freeze({ percent: 10, fixedUsd: 50 });
+const feeOf = (v) => ({
+  feePercent: numIn(v?.feePercent, FEE_MAX.percent),
+  feeFixedUsd: numIn(v?.feeFixedUsd, FEE_MAX.fixedUsd),
+});
+
 export const settingsService = {
   /* ----- Trang chủ: banner + tour nổi bật / dài ngày + chủ đề hiện ở trang chủ ----- */
   async getHome() {
@@ -230,6 +241,7 @@ export const settingsService = {
       checksumKeySet: Boolean(v.checksumKey),
       checksumKeyMasked: maskSecret(decryptSecret(v.checksumKey)),
       depositPercent: depositOf(v),
+      ...feeOf(v),
       // bật + đủ 3 mã → khách thấy bước thanh toán sau khi đặt tour
       ready: Boolean(v.enabled && v.merchantKey && v.secretKey && v.checksumKey),
       updatedAt: v.updatedAt ?? null,
@@ -241,7 +253,7 @@ export const settingsService = {
    * Đổi tài khoản nhận tiền áp dụng ngay cho đơn mới (tài khoản cũ ngừng nhận vì key cũ bị ghi đè).
    * Ô secret để trống = giữ secret đã lưu; clearSecretKey / clearChecksumKey = xoá.
    * Đổi Merchant key hoặc đổi / xoá Secret / Checksum key → gọi opts.reauth() (xác nhận mật khẩu) trước khi ghi;
-   * chỉ bật / tắt, đổi tên tài khoản, tỷ lệ cọc thì không cần.
+   * chỉ bật / tắt, đổi tên tài khoản, tỷ lệ cọc, phí thanh toán online thì không cần.
    * @param {{ reauth?: () => Promise<unknown> }} [opts]
    * @returns {Promise<{ data: object, keyChanges: { field: string, op: "replace" | "clear" }[] }>}
    */
@@ -270,6 +282,8 @@ export const settingsService = {
       secretKey: secret("secretKey", data.clearSecretKey),
       checksumKey: secret("checksumKey", data.clearChecksumKey),
       depositPercent: data.depositPercent ?? depositOf(prev),
+      feePercent: data.feePercent ?? feeOf(prev).feePercent,
+      feeFixedUsd: data.feeFixedUsd ?? feeOf(prev).feeFixedUsd,
       updatedAt: now,
       keys: { ...prev.keys },
     };
@@ -298,6 +312,7 @@ export const settingsService = {
       secretKey: decryptSecret(v.secretKey),
       checksumKey: decryptSecret(v.checksumKey),
       depositPercent: depositOf(v),
+      ...feeOf(v),
     };
   },
 };

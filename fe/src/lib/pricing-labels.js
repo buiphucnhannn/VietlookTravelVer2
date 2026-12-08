@@ -3,7 +3,7 @@
  * Nhãn lạ (đơn cũ) giữ nguyên.
  */
 const RULES = [
-  [/^(\d+) adult\(s\) × \$(.+)$/, (m) => `${m[1]} người lớn × $${m[2]}`],
+  [/^(\d+) adult\(s\) × \$(.+)$/, (m) => `${m[1]} người lớn × ${m[2]} USD`],
   [
     /^Child (\d+)y \((\d+)%\)$/,
     (m) =>

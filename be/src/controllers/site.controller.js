@@ -293,7 +293,12 @@ export const settingsController = {
     const data = { ...saved.data, fx: await fxService.getRate() };
     // không ghi key vào nhật ký — chỉ ghi "đã thay / đã xoá mã nào"
     auditService.record(req, "settings.payment", {
-      meta: { enabled: data.enabled, depositPercent: data.depositPercent },
+      meta: {
+        enabled: data.enabled,
+        depositPercent: data.depositPercent,
+        feePercent: data.feePercent,
+        feeFixedUsd: data.feeFixedUsd,
+      },
     });
     for (const c of saved.keyChanges) recordSecret(req, `9pay.${c.field}`, c.op);
     ok(res, data);

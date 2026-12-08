@@ -129,6 +129,8 @@ const tourSchema = new Schema(
     rank: { type: Number, default: 1000 }, // thứ tự gợi ý (nhỏ trước)
     sourceUrl: { type: String, default: "" }, // URL trên web cũ (đối chiếu 301)
     isActive: publishable.isActive,
+    // Khi ẩn: "/" = trang tour chuyển khách về trang chủ (301); "" = báo "không tìm thấy" như mọi tour ẩn
+    redirectTo: { type: String, enum: ["", "/"], default: "" },
   },
   { timestamps: true, toJSON: toJSONOptions() },
 );

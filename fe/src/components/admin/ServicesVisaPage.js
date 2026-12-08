@@ -551,7 +551,7 @@ function VisaEditor({ initial, nextOrder, onClose, onSaved }) {
               onChange={(processing) => set({ processing })}
             />
           </Field>
-          <Field label="Phí" hint="Ghi rõ đơn vị, VD: From $25 / person">
+          <Field label="Phí" hint="Ghi rõ đơn vị, VD: From 25 USD / person">
             <LocInput value={d.fee} lang={lang} onChange={(fee) => set({ fee })} />
           </Field>
         </div>

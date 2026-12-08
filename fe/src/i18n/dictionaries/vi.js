@@ -411,10 +411,10 @@ const vi = {
       "5-7": "Tour 5–7 ngày",
     },
     prices: {
-      "0-100": "Dưới $100",
-      "100-500": "$100 – $500",
-      "500-1000": "$500 – $1,000",
-      "1000+": "Trên $1,000",
+      "0-100": "Dưới 100 USD",
+      "100-500": "100 – 500 USD",
+      "500-1000": "500 – 1,000 USD",
+      "1000+": "Trên 1,000 USD",
     },
     notSureTitle: "Chưa biết chọn tour nào?",
     notSureText:
@@ -713,7 +713,7 @@ const vi = {
     faq: [
       {
         q: "Một tour Việt Nam thiết kế riêng có giá bao nhiêu?",
-        a: "Tùy vào hạng khách sạn, số khách và mùa du lịch. Để tham khảo, tour riêng với khách sạn 3★ từ khoảng $70–90 mỗi người mỗi ngày, 4★ từ $100–130 và 5★ từ $160 trở lên. Bạn sẽ nhận báo giá chính xác miễn phí.",
+        a: "Tùy vào hạng khách sạn, số khách và mùa du lịch. Để tham khảo, tour riêng với khách sạn 3★ từ khoảng 70–90 USD mỗi người mỗi ngày, 4★ từ 100–130 USD và 5★ từ 160 USD trở lên. Bạn sẽ nhận báo giá chính xác miễn phí.",
       },
       {
         q: "Có yêu cầu số khách tối thiểu không?",
@@ -846,7 +846,7 @@ const vi = {
       },
       {
         title: "Miễn phí chờ",
-        text: "Miễn phí chờ tới 120 phút khi chuyến bay trễ, sau đó tính $5/giờ. Có thể phụ thu đón đêm nếu thời gian chờ kéo sang khung giờ khuya.",
+        text: "Miễn phí chờ tới 120 phút khi chuyến bay trễ, sau đó tính 5 USD/giờ. Có thể phụ thu đón đêm nếu thời gian chờ kéo sang khung giờ khuya.",
       },
       { title: "Đón bằng biển tên", text: "Tài xế gửi trước ảnh và biển số xe." },
       { title: "Tiện nghi trên xe", text: "Điều hòa, nước uống đóng chai và sạc điện thoại." },
@@ -937,7 +937,7 @@ const vi = {
       },
       {
         q: "Nếu chuyến bay của tôi bị trễ thì sao?",
-        a: "Chúng tôi theo dõi chuyến bay và tài xế sẽ chờ bạn – miễn phí 120 phút đầu. Sau đó tính phí chờ $5/giờ (có thể phụ thu đón đêm nếu giờ đón kéo sang khung giờ khuya).",
+        a: "Chúng tôi theo dõi chuyến bay và tài xế sẽ chờ bạn – miễn phí 120 phút đầu. Sau đó tính phí chờ 5 USD/giờ (có thể phụ thu đón đêm nếu giờ đón kéo sang khung giờ khuya).",
       },
       {
         q: "Giá đã bao gồm những gì?",
@@ -1267,6 +1267,9 @@ const vi = {
     charged: "Thanh toán bằng tiền Việt (VND)",
     rate: "≈ {rate} ₫/USD",
     restLater: "Phần còn lại {amount} thanh toán sau, trước ngày khởi hành.",
+    fee: "Phí thanh toán online {rate}",
+    payTotal: "Tổng thanh toán",
+    feeNote: "Giá tour chưa gồm phí thanh toán – khi trả online qua 9Pay sẽ cộng phí {rate}.",
     button: "Thanh toán qua 9Pay",
     redirecting: "Đang mở 9Pay…",
     later: "Thanh toán sau",

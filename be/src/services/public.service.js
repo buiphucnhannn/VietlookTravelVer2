@@ -148,19 +148,30 @@ export const publicService = {
    * tour / bài viết kèm slug cũ (old) khi CMS đổi đường dẫn.
    */
   async slugs() {
-    const [tours, articles, destinations, themes, categories, authors, pages] = await Promise.all([
-      tourRepository.listActive({ select: "slug oldSlugs", sort: { _id: 1 } }),
-      articleRepository.listActive({ select: "slug oldSlugs", sort: { _id: 1 } }),
-      destinationRepository.listActive({ select: "slug" }),
-      themeRepository.listActive({ select: "slug" }),
-      categoryRepository.listActive({ select: "slug" }),
-      authorRepository.listActive({ select: "slug" }),
-      pageRepository.listActive({ select: "key", filter: { key: trusted({ $in: PAGE_KEYS }) } }),
-    ]);
+    const [tours, tourRedirects, articles, destinations, themes, categories, authors, pages] =
+      await Promise.all([
+        tourRepository.listActive({ select: "slug oldSlugs", sort: { _id: 1 } }),
+        // Tour đã ẩn + chọn "chuyển về trang chủ" → website trả 301 thay vì 404
+        tourRepository.find(
+          { isActive: false, redirectTo: "/" },
+          { select: "slug oldSlugs redirectTo", sort: { _id: 1 } },
+        ),
+        articleRepository.listActive({ select: "slug oldSlugs", sort: { _id: 1 } }),
+        destinationRepository.listActive({ select: "slug" }),
+        themeRepository.listActive({ select: "slug" }),
+        categoryRepository.listActive({ select: "slug" }),
+        authorRepository.listActive({ select: "slug" }),
+        pageRepository.listActive({ select: "key", filter: { key: trusted({ $in: PAGE_KEYS }) } }),
+      ]);
     const withOld = (l) => l.map((d) => ({ slug: d.slug, old: d.oldSlugs ?? [] }));
     const plain = (l) => l.map((d) => d.slug);
     return {
       tours: withOld(tours),
+      tourRedirects: tourRedirects.map((d) => ({
+        slug: d.slug,
+        old: d.oldSlugs ?? [],
+        to: d.redirectTo,
+      })),
       articles: withOld(articles),
       destinations: plain(destinations),
       themes: plain(themes),

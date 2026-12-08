@@ -4,6 +4,8 @@
  * → khách quay về từ 9Pay (thất bại / huỷ) có thể bấm "Thử thanh toán lại" mà không phải đặt lại.
  */
 
+import { formatUSD } from "@/lib/utils";
+
 const KEY = (code) => `vl-pay:${code}`;
 
 export function savePayOffer(code, offer) {
@@ -27,6 +29,18 @@ export const formatVND = (n) =>
 /** 25820 → "25.820" */
 export const formatRate = (n) =>
   new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(Number(n) || 0);
+
+/**
+ * Mức phí thanh toán online: "3%" / "3% + 1 USD" / "1 USD" — "" khi không thu phí.
+ * cfg: offer (máy chủ trả khi gửi đơn) hoặc cấu hình công khai { feePercent, feeFixedUsd }.
+ */
+export const feeRate = (cfg) => {
+  const pct = Number(cfg?.feePercent) || 0;
+  const fixed = Number(cfg?.feeFixedUsd) || 0;
+  return [pct > 0 && `${pct}%`, fixed > 0 && formatUSD(fixed, { cents: true })]
+    .filter(Boolean)
+    .join(" + ");
+};
 
 /** "{a} … {b}" → điền giá trị */
 export const fill = (s, vars) =>

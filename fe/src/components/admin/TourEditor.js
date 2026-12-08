@@ -293,6 +293,7 @@ export function normalizeTour(d = {}) {
     labels: strList(d.labels).filter((l) => TOUR_LABEL_KEYS.includes(l)),
     rank: d.rank ?? 1000,
     isActive: d.isActive ?? true,
+    redirectTo: d.redirectTo === "/" ? "/" : "",
   };
 }
 
@@ -408,6 +409,7 @@ export function toTourPayload(t) {
     labels: TOUR_LABEL_KEYS.filter((l) => t.labels?.includes(l)),
     rank: Math.max(0, intOr(t.rank, 1000)),
     isActive: !!t.isActive,
+    redirectTo: t.redirectTo === "/" ? "/" : "",
   };
 }
 
@@ -1629,7 +1631,7 @@ function TierTable({ rows, onChange }) {
                   <NumInput
                     key={c.key}
                     value={r[c.key]}
-                    prefix="$"
+                    suffix="USD"
                     min={0}
                     aria-label={`Giá ${c.label}`}
                     onChange={(v) => setCell(i, c.key, v)}
@@ -1698,7 +1700,7 @@ const PricingSection = memoOn(
               <div className="flex items-center gap-2">
                 <NumInput
                   value={t.originalPrice}
-                  prefix="$"
+                  suffix="USD"
                   min={0}
                   className="flex-1"
                   onChange={(originalPrice) => set({ originalPrice })}
@@ -1707,7 +1709,7 @@ const PricingSection = memoOn(
               </div>
             </Field>
             <Field label="Giá bán" hint="Bỏ trống thì website hiện “Liên hệ”.">
-              <NumInput value={t.price} prefix="$" min={0} onChange={(price) => set({ price })} />
+              <NumInput value={t.price} suffix="USD" min={0} onChange={(price) => set({ price })} />
             </Field>
           </div>
 
@@ -1751,7 +1753,7 @@ const PricingSection = memoOn(
                   <Field label="Phòng đơn">
                     <NumInput
                       value={p.singleSupplement}
-                      prefix="$"
+                      suffix="USD"
                       min={0}
                       onChange={(singleSupplement) => setP({ singleSupplement })}
                     />
@@ -1759,7 +1761,7 @@ const PricingSection = memoOn(
                   <Field label="Lễ, cao điểm ($/khách)">
                     <NumInput
                       value={p.holidaySurcharge}
-                      prefix="$"
+                      suffix="USD"
                       min={0}
                       onChange={(holidaySurcharge) => setP({ holidaySurcharge })}
                     />
@@ -2668,6 +2670,17 @@ const ExtrasSection = memoOn(
               hint="Tắt để tạm ẩn tour"
             />
             <Toggle
+              checked={t.redirectTo === "/"}
+              onChange={(on) => set({ redirectTo: on ? "/" : "" })}
+              disabled={t.isActive}
+              label="Khi ẩn: chuyển khách về trang chủ (301)"
+              hint={
+                t.isActive
+                  ? "Chỉ có tác dụng khi tour đang ẩn"
+                  : "Ai mở link tour này sẽ được đưa về trang chủ thay vì trang “không tìm thấy”"
+              }
+            />
+            <Toggle
               checked={t.cruise}
               onChange={(cruise) => set({ cruise })}
               label="Tour du thuyền"
@@ -2715,7 +2728,17 @@ const ExtrasSection = memoOn(
       </Section>
     );
   },
-  ["code", "slug", "rank", "isActive", "cruise", "featured", "featuredLong", "labels"],
+  [
+    "code",
+    "slug",
+    "rank",
+    "isActive",
+    "redirectTo",
+    "cruise",
+    "featured",
+    "featuredLong",
+    "labels",
+  ],
 );
 
 /* =========================================================================

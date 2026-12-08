@@ -158,7 +158,8 @@ describe("email: nhãn dễ đọc, không lộ tên trường thô", () => {
     assert.match(car, /Hành trình: Sân bay Nội Bài \(HAN\) → Vịnh Hạ Long/);
     assert.match(car, /Loại chuyến xe: Một chiều/);
     assert.match(car, /Đón \/ tiễn sân bay: Không/);
-    assert.match(car, /Giá báo: \$1,120/);
+    assert.match(car, /Giá báo: 1,120 USD/);
+    assert.doesNotMatch(car, /\$\d/); // giá ghi chữ "USD", không dùng ký hiệu "$"
     assert.match(car, /20\/12\/2026 · 09:00/); // email nhân viên → dd/mm/yyyy
     assert.doesNotMatch(car, /Ngày giờ về/); // một chiều → không có giờ về mặc định
     const visa = companyEmail({ ...SAMPLES.visa, lang: "en" }).text;
@@ -167,11 +168,11 @@ describe("email: nhãn dễ đọc, không lộ tên trường thô", () => {
     const planner = customerEmail({ ...SAMPLES.planner, lang: "zh" }).text;
     assert.match(planner, /越南北部/);
     assert.match(planner, /4★/);
-    assert.match(planner, /\$1,000 – \$2,000/);
+    assert.match(planner, /1,000 – 2,000 USD/);
     assert.match(companyEmail({ ...SAMPLES.planner, lang: "zh" }).text, /Some new field: abc/); // trường lạ → nhãn chữ thường dễ đọc (email nhân viên đủ mọi trường)
     const booking = customerEmail({ ...SAMPLES.booking, lang: "en" }).text;
     assert.match(booking, /2 adults · 1 child \(age 5\)/);
-    assert.match(booking, /\$1,000/);
+    assert.match(booking, /1,000 USD/);
     // Ngày theo ngôn ngữ người đọc: vi dd/mm/yyyy · en mm/dd/yyyy · zh yyyy年m月d日
     assert.equal(fmtDate("2026-12-20", "vi"), "20/12/2026");
     assert.equal(fmtDate("2026-12-20", "en"), "12/20/2026");

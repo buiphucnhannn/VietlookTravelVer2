@@ -91,11 +91,11 @@ export function fmtDateTime(value, lang = "vi") {
   return text;
 }
 
-/** 1120 → "$1,120" */
+/** 1120 → "1,120 USD" (ghi chữ USD, không dùng ký hiệu "$") */
 export const fmtMoney = (n) => {
   const v = Number(n);
   return Number.isFinite(v)
-    ? `$${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+    ? `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })} USD`
     : String(n ?? "");
 };
 
@@ -216,7 +216,7 @@ export function formatValue(key, v, { lang, type, lookups = {} }) {
       return /^\d+$/.test(s) ? w.days(Number(s)) : s;
     case "budget": {
       const m = s.match(/^(\d+)\s*-\s*(\d+)$/);
-      if (m) return `${fmtMoney(m[1])} – ${fmtMoney(m[2])} ${w.perPerson}`;
+      if (m) return `${Number(m[1]).toLocaleString("en-US")} – ${fmtMoney(m[2])} ${w.perPerson}`;
       const plus = s.match(/^(\d+)\+$/);
       if (plus) return `${fmtMoney(plus[1])}+ ${w.perPerson}`;
       return s;

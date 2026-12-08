@@ -40,6 +40,8 @@ const T = {
     date: "Departure",
     paid: "Amount paid",
     usd: "Equivalent",
+    tourPart: "Tour amount",
+    fee: "Online payment fee",
     paidAt: "Paid on",
     txn: "Transaction ID",
     remaining: "Balance to pay later",
@@ -65,6 +67,8 @@ const T = {
     date: "出发日期",
     paid: "已付金额",
     usd: "约合",
+    tourPart: "线路费用",
+    fee: "在线支付手续费",
     paidAt: "付款时间",
     txn: "交易编号",
     remaining: "待付余款",
@@ -90,6 +94,8 @@ const T = {
     date: "Ngày khởi hành",
     paid: "Số tiền đã trả",
     usd: "Tương đương",
+    tourPart: "Tiền tour",
+    fee: "Phí thanh toán online",
     paidAt: "Thời gian",
     txn: "Mã giao dịch",
     remaining: "Còn lại thanh toán sau",
@@ -112,6 +118,27 @@ const remainingUsd = (e) => {
   return Math.max(0, Math.round((total - paid) * 100) / 100);
 };
 
+/** Phí thanh toán online của lượt: "3%" / "3% + $1" / "$1" ("" khi không có phí) */
+export const feeRate = (a) => {
+  const pct = Number(a?.feePercent) || 0;
+  const fixed = Number(a?.feeFixedUsd) || 0;
+  return [pct > 0 && `${pct}%`, fixed > 0 && fmtMoney(fixed)].filter(Boolean).join(" + ");
+};
+
+/** Dòng "tiền tour" + "phí thanh toán online" — chỉ khi lượt có phí */
+const feeRows = (attempt, t) => {
+  const fee = Number(attempt.feeUsd) || 0;
+  if (!(fee > 0)) return [];
+  const rate = feeRate(attempt);
+  return [
+    attempt.amountUsd != null && { label: t.tourPart, text: fmtMoney(attempt.amountUsd) },
+    { label: rate ? `${t.fee} ${rate}` : t.fee, text: `+${fmtMoney(fee)}` },
+  ];
+};
+/** Tổng USD khách trả lượt này (tour + phí) */
+const chargedUsd = (a) =>
+  Math.round(((Number(a.amountUsd) || 0) + (Number(a.feeUsd) || 0)) * 100) / 100;
+
 /** company: thông tin công ty từ CMS → Thông tin liên hệ (payment.service truyền vào); thiếu → mặc định */
 export function paymentCustomerEmail(e, attempt, company = COMPANY) {
   const lang = pickLang(e.lang);
@@ -123,7 +150,8 @@ export function paymentCustomerEmail(e, attempt, company = COMPANY) {
     e.tour?.title && { label: t.tour, text: e.tour.title },
     e.departureDate && { label: t.date, text: fmtDate(e.departureDate, lang) },
     { label: t.paid, text: amount, strong: true },
-    attempt.amountUsd && { label: t.usd, text: fmtMoney(attempt.amountUsd) },
+    attempt.amountUsd && { label: t.usd, text: fmtMoney(chargedUsd(attempt)) },
+    ...feeRows(attempt, t),
     { label: t.paidAt, text: fmtDateTime(attempt.paidAt ?? new Date(), lang) },
     attempt.transactionId && { label: t.txn, text: attempt.transactionId },
     deposit && rest > 0 && { label: t.remaining, text: fmtMoney(rest) },
@@ -184,8 +212,9 @@ export function paymentCompanyEmail(e, attempt) {
     { label: "Số tiền", text: amount, strong: true },
     attempt.amountUsd && {
       label: "Tương đương",
-      text: `${fmtMoney(attempt.amountUsd)} (tỷ giá ${Math.round(attempt.rate || 0).toLocaleString("vi-VN")}đ)`,
+      text: `${fmtMoney(chargedUsd(attempt))} (tỷ giá ${Math.round(attempt.rate || 0).toLocaleString("vi-VN")}đ)`,
     },
+    ...feeRows(attempt, T.vi),
     e.estimate?.total && { label: "Tổng giá tạm tính", text: fmtMoney(e.estimate.total) },
     deposit && rest > 0 && { label: "Còn lại", text: fmtMoney(rest) },
     { label: "Thời gian", text: fmtDateTime(attempt.paidAt ?? new Date(), "vi") },

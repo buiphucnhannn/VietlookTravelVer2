@@ -6,7 +6,7 @@ import { Images } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Lightbox from "@/components/ui/Lightbox";
 
-/** Album ảnh tour: lưới 1 ảnh lớn + 4 ảnh nhỏ, bấm để mở lightbox. */
+/** Album ảnh tour: lưới 1 ảnh lớn + 4 ảnh nhỏ, bấm để mở lightbox (ảnh lớn có logo Vietlook in chìm). */
 export default function TourGallery({ images, title, label }) {
   const [open, setOpen] = useState(null);
   const grid = images.slice(0, 5);
@@ -52,6 +52,7 @@ export default function TourGallery({ images, title, label }) {
           onChange={setOpen}
           onClose={() => setOpen(null)}
           alt={title}
+          watermark
         />
       )}
     </>

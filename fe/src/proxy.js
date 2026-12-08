@@ -13,7 +13,8 @@ import { regions } from "@/data/regions";
  *                     Có ADMIN_LOGIN_PATH (đường dẫn bí mật): trang đăng nhập CHỈ mở ở đó; /login, /admin… với
  *                     người không có phiên → 404 như trang không tồn tại (không chuyển hướng → không lộ chỗ đăng nhập).
  * 3. Website        → URL như web cũ: tiếng Anh ở gốc, /zh, /vi có tiền tố; slug không tồn tại → 404 thật;
- *                     slug cũ (CMS đã đổi đường dẫn) → 308 sang slug mới (giữ SEO).
+ *                     slug cũ (CMS đã đổi đường dẫn) → 308 sang slug mới (giữ SEO);
+ *                     tour đã ẩn + chọn "chuyển về trang chủ" trong CMS → 301 về trang chủ đúng ngôn ngữ.
  */
 
 /* ---------------- IP thật của khách ---------------- */
@@ -210,6 +211,8 @@ async function fetchSlugs() {
       at: Date.now(),
       data: {
         tours: d.tours,
+        // tour đã ẩn + chọn "Khi ẩn: chuyển khách về trang chủ" (backend cũ chưa có → rỗng)
+        tourRedirects: d.tourRedirects ?? [],
         "travel-guide": d.articles,
         destinations: [...regions.map((r) => r.slug), ...d.destinations].map((slug) => ({ slug })),
         themes: d.themes.map((slug) => ({ slug })),
@@ -235,21 +238,27 @@ function loadSlugs(force = false) {
 const DYNAMIC =
   /^\/(tours|destinations|policies|themes|travel-guide\/category|travel-guide\/author|travel-guide)\/([^/]+)\/?$/;
 
-/** → { ok } | { redirect: slugMới } | { missing } | null (không phải trang động / backend lỗi → cho qua) */
+/** → { ok } | { redirect: slugMới } | { home } | { missing } | null (không phải trang động / backend lỗi → cho qua) */
 async function checkSlug(path) {
   const m = path.match(DYNAMIC);
   if (!m) return null;
   const [, route, raw] = m;
   if (route === "travel-guide" && (raw === "category" || raw === "author")) return null;
   const slug = decodeURIComponent(raw);
-  const find = (data) => data?.[route]?.find((x) => x.slug === slug || x.old?.includes(slug));
+  const match = (x) => x.slug === slug || x.old?.includes(slug);
+  const find = (data) => data?.[route]?.find(match);
+  // Tour đang hiện luôn ưu tiên; chỉ khi không có mới xét danh sách tour ẩn cần chuyển về trang chủ
+  const gone = (data) => (route === "tours" ? data?.tourRedirects?.find(match) : undefined);
   let data = await loadSlugs();
   if (!data) return null;
   let hit = find(data);
-  if (!hit) {
+  let home = !hit && gone(data);
+  if (!hit && !home) {
     data = await loadSlugs(true);
     hit = find(data);
+    home = !hit && gone(data);
   }
+  if (home) return { home: true };
   if (!hit) return { missing: true };
   return hit.slug === slug
     ? { ok: true }
@@ -264,10 +273,16 @@ const notFound = (url, lang) => {
 // Ngôn ngữ có tiền tố URL (mọi ngôn ngữ trừ tiếng Anh mặc định): zh, vi
 const PREFIXED = locales.filter((l) => l !== defaultLocale);
 
-/** Kết quả kiểm tra slug → 404 thật / chuyển hướng 308 sang slug mới / undefined (đi tiếp) */
+/** Kết quả kiểm tra slug → 404 thật / 308 sang slug mới / 301 về trang chủ / undefined (đi tiếp) */
 async function slugResponse(url, path, lang, prefix) {
   const r = await checkSlug(path);
   if (r?.missing) return notFound(url, lang);
+  if (r?.home) {
+    // URL thường (không dùng nextUrl.clone: tránh giữ query / "/" cuối của URL gốc)
+    const res = NextResponse.redirect(new URL(prefix || "/", url), 301);
+    res.headers.set("Cache-Control", "no-store"); // CMS hiện lại tour → link hoạt động lại ngay
+    return res;
+  }
   if (r?.redirect) {
     const to = url.clone();
     to.pathname = `${prefix}${r.redirect}`;
