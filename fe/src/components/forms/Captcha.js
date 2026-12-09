@@ -5,15 +5,16 @@ import { cn } from "@/lib/utils";
 
 /**
  * Captcha Cloudflare Turnstile cho form công khai + đăng nhập CMS (chống spam / dò mật khẩu).
- * - Chế độ "interaction-only": khách thật thường KHÔNG thấy gì. Lúc đó khối nằm ngoài dòng chảy bố cục
- *   (không chiếm chỗ, không đẩy lưới form). Chỉ khi Cloudflare cần khách bấm xác minh mới hiện ô,
- *   căn giữa ngay trên nút gửi.
+ * - Luôn hiện ô xác minh, đặt ngay TRÊN nút gửi, rộng bằng các ô nhập của form (trông như một ô của form).
+ * - Giữ sẵn chỗ đúng chiều cao ô Cloudflare (65px) ngay từ đầu → tải xong không làm form nhảy.
+ * - Khung quá hẹp (< 300px, vd. điện thoại rất nhỏ) → dùng cỡ gọn của Cloudflare để không tràn khung.
  * - Token nằm trong ô ẩn `cf-turnstile-response` của form. Khi gửi, gọi `waitForCaptcha(form)` để chờ token
  *   (khách bấm gửi sớm hơn lúc Cloudflare kiểm tra xong vẫn gửi được, không báo lỗi oan).
  * Chưa đặt NEXT_PUBLIC_TURNSTILE_SITE_KEY → không hiện gì, form gửi như thường (máy dev).
  */
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const MIN_FLEXIBLE = 300; // Cloudflare: cỡ "flexible" cần tối thiểu 300px
 
 let loading = null;
 let scriptFailed = false;
@@ -39,7 +40,7 @@ const widgetLang = (l) => (l.startsWith("zh") ? "zh-cn" : l.slice(0, 2));
 
 export default function Captcha({ lang, className }) {
   const ref = useRef(null);
-  const [shown, setShown] = useState(false);
+  const [compact, setCompact] = useState(false);
 
   useEffect(() => {
     if (!SITE_KEY || !ref.current) return;
@@ -47,21 +48,21 @@ export default function Captcha({ lang, className }) {
     let cancelled = false;
     loadScript()
       .then(() => {
-        if (cancelled || !ref.current || !window.turnstile) return;
-        id = window.turnstile.render(ref.current, {
+        const el = ref.current;
+        if (cancelled || !el || !window.turnstile) return;
+        const small = el.offsetWidth > 0 && el.offsetWidth < MIN_FLEXIBLE;
+        setCompact(small);
+        id = window.turnstile.render(el, {
           sitekey: SITE_KEY,
-          appearance: "interaction-only",
-          size: "flexible",
+          appearance: "always",
+          size: small ? "compact" : "flexible",
           theme: "light",
           "refresh-expired": "auto",
           language: widgetLang(lang || document.documentElement.lang || "en"),
-          // Cloudflare cần khách bấm → hiện ô; giữ nguyên sau khi xong để bố cục không nhảy lại
-          "before-interactive-callback": () => setShown(true),
           "error-callback": () => {
-            ref.current?.setAttribute("data-failed", "1");
-            setShown(true); // để khách thấy nút "thử lại" của Cloudflare
+            el.setAttribute("data-failed", "1");
           },
-          callback: () => ref.current?.removeAttribute("data-failed"),
+          callback: () => el.removeAttribute("data-failed"),
         });
       })
       .catch(() => {});
@@ -74,14 +75,14 @@ export default function Captcha({ lang, className }) {
   if (!SITE_KEY) return null;
   return (
     <div
-      aria-hidden={!shown}
-      className={
-        shown
-          ? cn("flex justify-center", className)
-          : "pointer-events-none absolute top-0 left-0 h-px w-px overflow-hidden opacity-0"
-      }
+      className={cn(
+        "flex w-full justify-center",
+        compact ? "min-h-[140px]" : "min-h-[65px]",
+        className,
+      )}
     >
-      <div ref={ref} className="cf-captcha w-full max-w-[400px]" />
+      {/* Ô Cloudflare: cỡ "flexible" giãn đủ chiều ngang (như ô nhập); cỡ gọn thì căn giữa */}
+      <div ref={ref} className={cn("cf-captcha", compact ? "w-auto" : "w-full")} />
     </div>
   );
 }
