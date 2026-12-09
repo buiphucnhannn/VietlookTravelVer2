@@ -89,7 +89,7 @@ export default function Footer({ lang, dict, policies, info = DEFAULT_CONTACT_VI
   const legal = info.legal || {};
 
   return (
-    <footer className="mt-auto">
+    <footer className="cv-auto mt-auto">
       {/* Dải "biết đến chúng tôi qua" */}
       <div className="bg-forest-700 text-white">
         <Container className="flex flex-col items-center justify-between gap-6 py-8 md:flex-row">

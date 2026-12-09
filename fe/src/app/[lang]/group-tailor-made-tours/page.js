@@ -45,10 +45,12 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function GroupTailorMadePage({ params }) {
-  const { plannerOptions } = await getCatalog();
-  const reviews = await getReviews("group");
   const { lang } = await params;
-  const dict = await getDictionary(lang);
+  const [{ plannerOptions }, reviews, dict] = await Promise.all([
+    getCatalog(),
+    getReviews("group"),
+    getDictionary(lang),
+  ]);
   // Chữ / ảnh sửa được trong CMS → Giao diện trang → Tour nhóm & thiết kế riêng (chưa sửa = nội dung mặc định).
   // Dải "không rào cản": ô riêng của trang này để trống → chữ của khối chung (Toàn website → Khối du lịch không rào cản)
   const access = await getPageText("access", lang, dict);

@@ -59,12 +59,15 @@ export async function generateMetadata({ params }) {
 
 export default async function LangLayout({ children, params }) {
   const { lang } = await params;
-  const dict = await getDictionary(lang);
-  const catalog = await getCatalog();
+  const [dict, catalog, tracking, info] = await Promise.all([
+    getDictionary(lang),
+    getCatalog(),
+    getTracking(),
+    getContactInfo(),
+  ]);
   const nav = buildNavigation(lang, dict, catalog);
-  const tracking = await getTracking();
   // Thông tin liên hệ: CMS → Thông tin liên hệ · chữ đầu & chân trang: CMS → Giao diện trang → Đầu & chân trang
-  const [info, g] = await Promise.all([getContactInfo(), getPageText("global", lang, dict)]);
+  const g = await getPageText("global", lang, dict);
   const headerLabels = {
     ...dict.topbar,
     dmc: g.topTagline,
@@ -100,6 +103,10 @@ export default async function LangLayout({ children, params }) {
       lang={localeMeta[lang].hreflang}
       className={`${beVietnam.variable} ${patrickHand.variable} antialiased`}
     >
+      <head>
+        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
+      </head>
       <body className="flex min-h-screen flex-col font-sans">
         <A11yProvider labels={dict.a11y}>
           {/* Bàn phím: phím Tab đầu tiên hiện link nhảy thẳng tới nội dung (bỏ qua menu) */}

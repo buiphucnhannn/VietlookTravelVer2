@@ -78,7 +78,7 @@ export const publicService = {
   },
 
   async destinations() {
-    return destinationRepository.listActive({ select: PUBLIC_OMIT });
+    return destinationRepository.listActive({ select: "-__v -createdAt -keywords" });
   },
 
   async themes() {
@@ -121,7 +121,7 @@ export const publicService = {
   async pages() {
     return pageRepository.listActive({
       sort: { key: 1 },
-      select: PUBLIC_OMIT,
+      select: "-__v -createdAt -updatedBy",
       filter: { key: trusted({ $in: PAGE_KEYS }) },
     });
   },

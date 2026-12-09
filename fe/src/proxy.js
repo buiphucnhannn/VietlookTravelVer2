@@ -192,11 +192,22 @@ async function guardAdmin(request) {
 /* ---------------- 3. Website: slug hợp lệ ---------------- */
 
 // Slug lấy từ backend (nội dung sửa trong CMS). Nhớ NGẮN vì bộ nhớ proxy rải trên nhiều máy chủ:
-// slug đã biết dùng lại tối đa 10s; slug lạ hỏi lại nếu danh sách cũ hơn 2s (bài / tour vừa đăng hiện ngay).
-const SLUG_TTL = 10_000;
+// slug đã biết dùng lại tối đa 60s (stale-while-revalidate); slug lạ hỏi lại nếu danh sách cũ hơn 2s (bài / tour vừa đăng hiện ngay).
+const SLUG_TTL = 60_000;
 const SLUG_TTL_MISS = 2_000;
 let slugCache = { at: 0, data: null };
 let slugLoading = null;
+
+function indexSlugs(list) {
+  const map = new Map();
+  for (const item of list ?? []) {
+    map.set(item.slug, item.slug);
+    for (const old of item.old ?? []) {
+      if (!map.has(old)) map.set(old, item.slug);
+    }
+  }
+  return map;
+}
 
 async function fetchSlugs() {
   try {
@@ -207,18 +218,19 @@ async function fetchSlugs() {
     });
     if (!res.ok) throw new Error(String(res.status));
     const d = (await res.json()).data;
+    const destSlugs = [...regions.map((r) => r.slug), ...d.destinations].map((slug) => ({ slug }));
     slugCache = {
       at: Date.now(),
       data: {
-        tours: d.tours,
+        tours: indexSlugs(d.tours),
         // tour đã ẩn + chọn "Khi ẩn: chuyển khách về trang chủ" (backend cũ chưa có → rỗng)
-        tourRedirects: d.tourRedirects ?? [],
-        "travel-guide": d.articles,
-        destinations: [...regions.map((r) => r.slug), ...d.destinations].map((slug) => ({ slug })),
-        themes: d.themes.map((slug) => ({ slug })),
-        policies: d.policies.map((slug) => ({ slug })),
-        "travel-guide/category": d.categories.map((slug) => ({ slug })),
-        "travel-guide/author": d.authors.map((slug) => ({ slug })),
+        tourRedirects: indexSlugs(d.tourRedirects),
+        "travel-guide": indexSlugs(d.articles),
+        destinations: indexSlugs(destSlugs),
+        themes: indexSlugs(d.themes.map((slug) => ({ slug }))),
+        policies: indexSlugs(d.policies.map((slug) => ({ slug }))),
+        "travel-guide/category": indexSlugs(d.categories.map((slug) => ({ slug }))),
+        "travel-guide/author": indexSlugs(d.authors.map((slug) => ({ slug }))),
       },
     };
   } catch {
@@ -231,7 +243,16 @@ async function fetchSlugs() {
 
 function loadSlugs(force = false) {
   const age = Date.now() - slugCache.at;
-  if (slugCache.data && age < (force ? SLUG_TTL_MISS : SLUG_TTL)) return slugCache.data;
+  if (slugCache.data) {
+    if (force) {
+      if (age < SLUG_TTL_MISS) return slugCache.data;
+      return (slugLoading ??= fetchSlugs());
+    }
+    if (age >= SLUG_TTL) {
+      slugLoading ??= fetchSlugs();
+    }
+    return slugCache.data;
+  }
   return (slugLoading ??= fetchSlugs());
 }
 
@@ -245,24 +266,23 @@ async function checkSlug(path) {
   const [, route, raw] = m;
   if (route === "travel-guide" && (raw === "category" || raw === "author")) return null;
   const slug = decodeURIComponent(raw);
-  const match = (x) => x.slug === slug || x.old?.includes(slug);
-  const find = (data) => data?.[route]?.find(match);
+  const find = (data) => data?.[route]?.get(slug);
   // Tour đang hiện luôn ưu tiên; chỉ khi không có mới xét danh sách tour ẩn cần chuyển về trang chủ
-  const gone = (data) => (route === "tours" ? data?.tourRedirects?.find(match) : undefined);
+  const gone = (data) => (route === "tours" ? data?.tourRedirects?.has(slug) : false);
   let data = await loadSlugs();
   if (!data) return null;
-  let hit = find(data);
-  let home = !hit && gone(data);
-  if (!hit && !home) {
+  let canonical = find(data);
+  let home = !canonical && gone(data);
+  if (!canonical && !home) {
     data = await loadSlugs(true);
-    hit = find(data);
-    home = !hit && gone(data);
+    canonical = find(data);
+    home = !canonical && gone(data);
   }
   if (home) return { home: true };
-  if (!hit) return { missing: true };
-  return hit.slug === slug
+  if (!canonical) return { missing: true };
+  return canonical === slug
     ? { ok: true }
-    : { redirect: path.replace(raw, encodeURIComponent(hit.slug)) };
+    : { redirect: path.replace(raw, encodeURIComponent(canonical)) };
 }
 
 const notFound = (url, lang) => {

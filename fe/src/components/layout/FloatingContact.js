@@ -70,28 +70,38 @@ export default function FloatingContact({ labels, contact, messaging }) {
     rememberGreet();
   };
 
+  const greetRef = useRef(greet);
+  useEffect(() => {
+    greetRef.current = greet;
+  }, [greet]);
+
   // Khối khác trên trang mở menu / hộp thoại WeChat, LINE
   useEffect(() => {
     const onOpen = (e) => {
       const what = e.detail;
       if (what === "wechat" || what === "line") setDialog(what);
       else setOpen(true);
-      if (greet) dismissGreet();
+      if (greetRef.current) {
+        setGreet(false);
+        rememberGreet();
+      }
     };
     window.addEventListener("vl:contact", onOpen);
     return () => window.removeEventListener("vl:contact", onOpen);
-  });
+  }, []);
 
   // Lời chào đè lên khung đặt tour (cột phải trang tour, khung dính) → tạm ẩn, hết đè thì hiện lại
   useEffect(() => {
     if (!greet) return;
+    const cards = document.querySelectorAll("[data-book-card]");
+    if (!cards.length) return;
     let raf = 0;
     const check = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const b = bubble.current?.getBoundingClientRect();
         if (!b) return;
-        const hit = [...document.querySelectorAll("[data-book-card]")].some((el) => {
+        const hit = [...cards].some((el) => {
           const c = el.getBoundingClientRect();
           return (
             c.width > 0 &&

@@ -28,6 +28,7 @@ export default function YouTubeLite({ id, title }) {
             src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`}
             alt=""
             loading="lazy"
+            decoding="async"
             className="size-full object-cover opacity-90 transition group-hover:opacity-100"
           />
           <span className="absolute inset-0 grid place-items-center">

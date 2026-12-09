@@ -315,4 +315,15 @@ export const settingsService = {
       ...feeOf(v),
     };
   },
+
+  /** Kiểm tra nhanh cấu hình thanh toán công khai — không giải mã secretKey/checksumKey */
+  async paymentPublicMeta() {
+    const v = (await settingRepository.get(KEYS.payment)) ?? {};
+    return {
+      enabled: Boolean(v.enabled),
+      hasCreds: Boolean(v.merchantKey && v.secretKey && v.checksumKey),
+      depositPercent: depositOf(v),
+      ...feeOf(v),
+    };
+  },
 };

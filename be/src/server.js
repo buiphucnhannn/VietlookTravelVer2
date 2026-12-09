@@ -39,10 +39,10 @@ async function bootstrap() {
   const server = createApp().listen(env.port, () =>
     logger.info(`Vietlook API listening on http://localhost:${env.port}/api/v1 (${env.nodeEnv})`),
   );
-  // Chống request treo / slowloris
-  server.headersTimeout = 20_000;
+  // Chống request treo / slowloris (keepAliveTimeout > 60s để tái sử dụng kết nối với proxy/Next.js)
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
   server.requestTimeout = 60_000;
-  server.keepAliveTimeout = 5_000;
 
   let closing = false;
   const shutdown = (signal) => {

@@ -336,20 +336,28 @@ function ItineraryGlance({ days, lang, t, c }) {
 }
 
 async function TourPageContent({ params }) {
-  const { getDestination, getTheme, relatedTours, toCard } = await getCatalog();
   const { lang, slug } = await params;
-  const tour = await getTour(slug);
+  const [
+    { getDestination, getTheme, relatedTours, toCard },
+    tour,
+    dict,
+    paymentConfig,
+    smallGroup,
+    info,
+  ] = await Promise.all([
+    getCatalog(),
+    getTour(slug),
+    getDictionary(lang),
+    getPaymentConfig(),
+    getSmallGroup(),
+    getContactInfo(),
+  ]);
   if (!tour) notFound();
-  const dict = await getDictionary(lang);
   const t = dict.tour;
   const c = dict.common;
   // Điểm Tripadvisor của công ty: CMS → Đánh giá → Điểm & số lượt đánh giá (lib/review-stats.js)
   const ta = dict.reviewStats.tripadvisor;
   const tx = tourText(tour, lang);
-  // 9Pay bật trong CMS → sau khi gửi đơn có bước "Thanh toán"; tắt → đặt tour như cũ
-  const paymentConfig = await getPaymentConfig();
-  const smallGroup = await getSmallGroup();
-  const info = await getContactInfo(); // CMS → Thông tin liên hệ
   // Chữ chung sửa được trong CMS → Giao diện trang → Chữ chung trên trang chi tiết (chưa sửa = từ điển)
   const p = await getPageText("detail", lang, dict);
   const title = tx.title;

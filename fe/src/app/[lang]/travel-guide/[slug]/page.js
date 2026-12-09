@@ -67,21 +67,23 @@ function withAnchors(html) {
 }
 
 async function GuidePostPageContent({ params }) {
-  const {
-    destinationsByRegion,
-    getDestination,
-    regions,
-    getGuideCategory,
-    authors,
-    relatedPosts,
-    toCard,
-    toursByDestination,
-    allTours,
-  } = await getCatalog();
   const { lang, slug } = await params;
-  const post = await getPost(slug);
+  const [
+    {
+      destinationsByRegion,
+      getDestination,
+      regions,
+      getGuideCategory,
+      authors,
+      relatedPosts,
+      toCard,
+      toursByDestination,
+      allTours,
+    },
+    post,
+    dict,
+  ] = await Promise.all([getCatalog(), getPost(slug), getDictionary(lang)]);
   if (!post) notFound();
-  const dict = await getDictionary(lang);
   const g = dict.guide;
   // Chữ chung (CMS → Giao diện trang → Chữ chung trên trang chi tiết) + tên trang Cẩm nang cho breadcrumb
   const [p, gp] = await Promise.all([

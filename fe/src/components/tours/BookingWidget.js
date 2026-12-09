@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { AlertCircle, ArrowLeft, Info, ShieldCheck } from "lucide-react";
 import { cn, formatUSD } from "@/lib/utils";
 import {
@@ -41,7 +42,7 @@ import ConsentCheckbox, {
   focusFirstError,
   hasFieldErrors,
 } from "@/components/forms/ConsentCheckbox";
-import PaymentStep from "@/components/tours/PaymentStep";
+const PaymentStep = dynamic(() => import("@/components/tours/PaymentStep"));
 import { feeRate, fill } from "@/lib/payment";
 
 const noopSubscribe = () => () => {};

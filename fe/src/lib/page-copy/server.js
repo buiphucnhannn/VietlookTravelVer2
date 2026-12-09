@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { getPageCopy } from "@/lib/catalog";
 import { pageCopyOf } from "./registry.mjs";
 import { resolvePage } from "./resolve.mjs";
@@ -18,12 +19,12 @@ export { pick } from "./resolve.mjs";
  * Bản đã lưu cache theo thẻ "pages" + "page:<khoá>" (CMS lưu xong → website làm mới ngay).
  * Backend lỗi / chưa có trang này → toàn bộ mặc định (trang không bao giờ hỏng vì thiếu bản sửa).
  */
-export async function getPageText(key, lang, dict) {
+export const getPageText = cache(async function getPageText(key, lang, dict) {
   const entry = pageCopyOf(key);
   if (!entry) throw new Error(`Trang "${key}" chưa khai báo trong lib/page-copy/registry.mjs`);
   const [data, sources] = await Promise.all([getPageCopy(key), loadDataSources(entry)]);
   return resolvePage(entry, data, { dict, data: sources }, lang);
-}
+});
 
 /**
  * "Hiển thị trên Google" đã lưu trong CMS cho 1 trang ({ en, zh, vi } × { title, description }) — null khi chưa

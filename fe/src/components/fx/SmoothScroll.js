@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import Lenis from "lenis";
 import { usePathname } from "next/navigation";
 
 /**
@@ -67,26 +66,65 @@ export default function SmoothScroll() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const lenis = new Lenis({
-      lerp: 0.06,
-      wheelMultiplier: 0.78,
-      smoothWheel: true,
-      syncTouch: false,
-      touchMultiplier: 1.2,
-      ...ease,
-      // Link #anchor do mình tự xử lý bên dưới (tính đúng offset header)
-      anchors: false,
-      // Luôn bật, kể cả khi Windows tắt "Animation effects" (prefers-reduced-motion)
-      respectReducedMotion: false,
-    });
-    window.__lenis = lenis;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
 
-    let raf;
+    let dead = false;
+    let lenis = null;
+    let raf = 0;
+    let idle = 0;
+    let initStarted = false;
+
     const loop = (t) => {
+      if (!lenis || document.hidden) {
+        raf = 0;
+        return;
+      }
       lenis.raf(t);
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
+
+    const startLoop = () => {
+      if (lenis && !raf && !document.hidden) raf = requestAnimationFrame(loop);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else {
+        startLoop();
+      }
+    };
+
+    const init = async () => {
+      if (initStarted || dead) return;
+      initStarted = true;
+      window.removeEventListener("wheel", onFirstWheel);
+      if (idle) (window.cancelIdleCallback ?? clearTimeout)(idle);
+      const { default: Lenis } = await import("lenis");
+      if (dead) return;
+      lenis = new Lenis({
+        lerp: 0.06,
+        wheelMultiplier: 0.78,
+        smoothWheel: true,
+        syncTouch: false,
+        touchMultiplier: 1.2,
+        ...ease,
+        // Link #anchor do mình tự xử lý bên dưới (tính đúng offset header)
+        anchors: false,
+        // Luôn bật, kể cả khi Windows tắt "Animation effects" (prefers-reduced-motion)
+        respectReducedMotion: false,
+      });
+      window.__lenis = lenis;
+      startLoop();
+    };
+
+    const onFirstWheel = () => init();
+    window.addEventListener("wheel", onFirstWheel, { once: true, passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const ric = window.requestIdleCallback ?? ((cb) => setTimeout(cb, 200));
+    idle = ric(init, { timeout: 1200 });
 
     // Bấm link #hash trỏ tới chính trang đang xem → cuộn êm tới khối, cập nhật URL
     const onClick = (e) => {
@@ -99,23 +137,32 @@ export default function SmoothScroll() {
       if (!el) return;
       e.preventDefault();
       if (url.hash !== location.hash) history.pushState(history.state, "", url.hash);
-      glideTo(lenis, el);
+      if (lenis) glideTo(lenis, el);
+      else smoothScrollTo(el);
     };
     window.addEventListener("click", onClick, true);
 
     // Chỉ đổi #hash trên cùng trang (gõ URL, Back/Forward) → trình duyệt tự nhảy theo CSS, căn lại cho đúng
     const onHash = () => {
       const el = findTarget(location.hash);
-      if (el) glideTo(lenis, el);
+      if (!el) return;
+      if (lenis) glideTo(lenis, el);
+      else smoothScrollTo(el);
     };
     window.addEventListener("hashchange", onHash);
 
     return () => {
+      dead = true;
+      window.removeEventListener("wheel", onFirstWheel);
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("click", onClick, true);
       window.removeEventListener("hashchange", onHash);
+      if (idle) (window.cancelIdleCallback ?? clearTimeout)(idle);
       cancelAnimationFrame(raf);
-      lenis.destroy();
-      window.__lenis = null;
+      if (lenis) {
+        lenis.destroy();
+        window.__lenis = null;
+      }
     };
   }, []);
 

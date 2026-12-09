@@ -10,6 +10,29 @@ const ROOT_MARGIN = "0px 0px -40px 0px";
 const STAGGER_SCALE = 0.7;
 const STAGGER_MAX = 260;
 
+// Dùng chung 1 IntersectionObserver cho toàn trang thay vì tạo mới cho từng thẻ <Reveal>
+let sharedObserver = null;
+const listeners = new WeakMap();
+
+function getSharedObserver() {
+  if (sharedObserver || typeof IntersectionObserver === "undefined") return sharedObserver;
+  sharedObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const cb = listeners.get(entry.target);
+        if (cb) {
+          listeners.delete(entry.target);
+          sharedObserver.unobserve(entry.target);
+          cb();
+        }
+      }
+    },
+    { rootMargin: ROOT_MARGIN, threshold: 0 },
+  );
+  return sharedObserver;
+}
+
 /**
  * Hiện dần phần tử khi cuộn tới (IntersectionObserver).
  * Chỉ chuyển động transform + opacity (mượt, không gây reflow); easing kiểu "expo-out":
@@ -31,19 +54,19 @@ export default function Reveal({
   useEffect(() => {
     const el = ref.current;
     if (!el || still) return;
+    const io = getSharedObserver();
+    if (!io) return;
     const start = performance.now();
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        // Lần quan sát đầu (ngay khi tải trang) mà đã thấy → hiện ngay, bỏ độ trễ so le
-        if (performance.now() - start < 120) setInstant(true);
-        setShown(true);
-        io.disconnect();
-      },
-      { rootMargin: ROOT_MARGIN, threshold: 0 },
-    );
+    listeners.set(el, () => {
+      // Lần quan sát đầu (ngay khi tải trang) mà đã thấy → hiện ngay, bỏ độ trễ so le
+      if (performance.now() - start < 120) setInstant(true);
+      setShown(true);
+    });
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      listeners.delete(el);
+      io.unobserve(el);
+    };
   }, [still]);
 
   const stagger = instant ? 0 : Math.min(Math.round(delay * STAGGER_SCALE), STAGGER_MAX);
@@ -53,8 +76,10 @@ export default function Reveal({
       ref={ref}
       style={{ transitionDelay: shown ? `${stagger}ms` : "0ms", ...style }}
       className={cn(
-        "transition-[opacity,translate,scale] duration-[550ms] ease-[cubic-bezier(.16,1,.3,1)] will-change-[opacity,transform]",
-        shown ? "translate-y-0 scale-100 opacity-100" : "translate-y-[18px] scale-[0.98] opacity-0",
+        "transition-[opacity,translate,scale] duration-[550ms] ease-[cubic-bezier(.16,1,.3,1)]",
+        shown
+          ? "translate-y-0 scale-100 opacity-100"
+          : "translate-y-[18px] scale-[0.98] opacity-0 will-change-[opacity,transform]",
         className,
       )}
       {...props}

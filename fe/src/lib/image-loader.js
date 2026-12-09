@@ -24,8 +24,10 @@ export const isCloudinary = (src) =>
   typeof src === "string" && src.startsWith("https://res.cloudinary.com/") && src.includes(UPLOAD);
 
 /** Chuỗi biến đổi: f_auto (AVIF/WebP), chất lượng, thu nhỏ đúng bề ngang cần (không phóng to) */
-const transform = (width, quality) =>
-  `f_auto,${quality && quality > 75 ? `q_${quality}` : "q_auto"},c_limit,w_${width}`;
+const transform = (width, quality) => {
+  const q = quality && quality > 75 ? `q_${quality}` : quality && quality <= 65 ? "q_auto:eco" : "q_auto";
+  return `f_auto,${q},c_limit,w_${width}`;
+};
 
 /**
  * Logo Vietlook in chìm (góc dưới phải, ~12% bề ngang ảnh, mờ 70%) — CHỈ cho ảnh hành trình / album tour.

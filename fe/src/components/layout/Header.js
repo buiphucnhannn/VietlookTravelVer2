@@ -370,6 +370,7 @@ export function HeaderPreview(props) {
 function HeaderView({ lang, nav, labels, contact, pathname, frozen }) {
   const [openKey, setOpenKey] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [drawerMounted, setDrawerMounted] = useState(false);
   const [mobileSection, setMobileSection] = useState(null);
   const [scrolled, setScrolled] = useState(false);
 
@@ -557,7 +558,10 @@ function HeaderView({ lang, nav, labels, contact, pathname, frozen }) {
                 )}
                 aria-label={labels.menu}
                 aria-expanded={mobileOpen}
-                onClick={() => setMobileOpen(true)}
+                onClick={() => {
+                  setDrawerMounted(true);
+                  setMobileOpen(true);
+                }}
               >
                 <Menu className="size-6" />
               </button>
@@ -646,7 +650,7 @@ function HeaderView({ lang, nav, labels, contact, pathname, frozen }) {
               </button>
             </div>
             <nav data-lenis-prevent className="flex-1 scrollbar-thin overflow-y-auto px-3 py-3">
-              {nav.map((item) => {
+              {drawerMounted && nav.map((item) => {
                 const expanded = mobileSection === item.key;
                 const groups =
                   item.type === "tabs"

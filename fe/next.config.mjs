@@ -28,8 +28,8 @@ const nextConfig = {
     // Cloudinary tự đổi kích thước + AVIF/WebP + nén (xem src/lib/image-loader.js)
     loader: "custom",
     loaderFile: "./src/lib/image-loader.js",
-    // 85 cho ảnh lớn hiển thị toàn bề rộng (slider tour dài ngày)
-    qualities: [75, 85],
+    // 60 (q_auto:eco) cho ảnh nền mờ phía sau lớp phủ, 85 cho ảnh lớn toàn bề rộng
+    qualities: [60, 75, 85],
     // Ít kích thước hơn mặc định (15 → 10): ảnh dùng lại bản Cloudinary đã tạo sẵn nhiều hơn → tải nhanh hơn,
     // ít lần Cloudinary phải dựng ảnh mới (dễ lỗi tạm thời) và tốn ít lượt biến đổi hơn.
     deviceSizes: [640, 828, 1080, 1280, 1920, 2560],

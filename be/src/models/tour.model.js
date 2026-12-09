@@ -138,5 +138,8 @@ const tourSchema = new Schema(
 // Thùng rác: deletedAt + mọi truy vấn đọc tự bỏ mục đã xoá (xem soft-delete.plugin.js)
 tourSchema.plugin(softDeletePlugin);
 tourSchema.index({ isActive: 1, rank: 1 });
+tourSchema.index({ deletedAt: 1, isActive: 1, rank: 1, createdAt: -1 });
+tourSchema.index({ deletedAt: 1, oldSlugs: 1, updatedAt: -1 });
+tourSchema.index({ deletedAt: 1, isActive: 1, redirectTo: 1 });
 
 export const Tour = model("Tour", tourSchema);

@@ -35,7 +35,8 @@ export default async function PlanYourTripPage({ params }) {
         src={p.heroImage}
         alt=""
         fill
-        priority
+        preload
+        fetchPriority="high"
         sizes="100vw"
         className="-z-10 object-cover opacity-50"
       />
@@ -61,7 +62,12 @@ export default async function PlanYourTripPage({ params }) {
         </div>
         <TripPlannerForm
           lang={lang}
-          t={{ ...dict.planner, ...dict.tour }}
+          t={{
+            ...dict.planner,
+            fullName: dict.tour.fullName,
+            phone: dict.tour.phone,
+            nationality: dict.tour.nationality,
+          }}
           c={dict.common}
           destinationOptions={plannerOptions(lang)}
         />

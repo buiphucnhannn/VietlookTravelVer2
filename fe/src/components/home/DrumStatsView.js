@@ -124,7 +124,7 @@ export default function DrumStatsView({ lang, t, stats }) {
         <div className="relative mx-auto mt-6 hidden h-[540px] max-w-[1180px] [--drum:310px] [--r:220px] lg:block xl:h-[680px] xl:[--drum:430px] xl:[--r:300px]">
           <Orbit />
           <div className="absolute top-1/2 left-1/2 size-(--drum) -translate-x-1/2 -translate-y-1/2">
-            <Drum lang={lang} className="relative size-full" />
+            <Drum lang={lang} idSuffix="lg" className="relative size-full" />
           </div>
           {stats.map((s, i) => (
             <OrbitStat key={s.href} stat={s} angle={ANGLES[i]} lang={lang} delay={i * 90} />
@@ -133,7 +133,7 @@ export default function DrumStatsView({ lang, t, stats }) {
 
         {/* ===== Mobile / tablet: trống + lưới ===== */}
         <div className="mt-10 lg:hidden">
-          <Drum lang={lang} className="relative mx-auto aspect-square w-full max-w-[320px]" />
+          <Drum lang={lang} idSuffix="sm" className="relative mx-auto aspect-square w-full max-w-[320px]" />
           <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {stats.map((s, i) => (
               <Reveal as="li" key={s.href} delay={i * 70}>
@@ -198,7 +198,8 @@ function Orbit() {
 }
 
 /** Trống đồng màu đồng xoay chậm + vòng chữ + logo ở tâm. */
-function Drum({ lang, className }) {
+function Drum({ lang, className, idSuffix = "lg" }) {
+  const ringId = `drum-stats-ring-${idSuffix}`;
   return (
     <Reveal className={className}>
       {/* Hào quang vàng phía sau trống */}
@@ -221,11 +222,11 @@ function Drum({ lang, className }) {
       {/* Vòng chữ quanh logo, xoay ngược chiều trống */}
       <svg viewBox="0 0 200 200" aria-hidden className="absolute inset-[25%] animate-spin-reverse">
         <defs>
-          <path id="drum-stats-ring" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" />
+          <path id={ringId} d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" />
         </defs>
         <circle cx="100" cy="100" r="98" fill="#2a0f0b" stroke="#f7b32b" strokeOpacity="0.6" />
         <text fontSize="13.5" fontWeight="800" letterSpacing="2.4" fill="#f7b32b">
-          <textPath href="#drum-stats-ring" textLength="500" lengthAdjust="spacingAndGlyphs">
+          <textPath href={`#${ringId}`} textLength="500" lengthAdjust="spacingAndGlyphs">
             VIETLOOK TRAVEL • SINCE 2009 • NORTH • CENTRE • SOUTH •
           </textPath>
         </text>
@@ -236,6 +237,7 @@ function Drum({ lang, className }) {
           alt="Vietlook Travel"
           width={210}
           height={210}
+          sizes="(min-width: 1280px) 120px, 90px"
           className="h-auto w-[74%]"
         />
       </span>

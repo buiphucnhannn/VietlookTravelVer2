@@ -27,5 +27,6 @@ const reviewSchema = new Schema(
 );
 
 reviewSchema.index({ isActive: 1, order: 1 });
+reviewSchema.index({ isActive: 1, order: 1, createdAt: 1 });
 
 export const Review = model("Review", reviewSchema);

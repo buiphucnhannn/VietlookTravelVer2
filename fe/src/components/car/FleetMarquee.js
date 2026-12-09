@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Expand } from "lucide-react";
-import Lightbox from "@/components/ui/Lightbox";
+
+const Lightbox = dynamic(() => import("@/components/ui/Lightbox"), { ssr: false });
 
 /**
  * 3 dải ảnh đội xe chạy ngược chiều nhau (rê chuột thì dừng); bấm ảnh để mở popup xem lớn.

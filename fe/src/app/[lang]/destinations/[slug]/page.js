@@ -30,11 +30,10 @@ function resolve(slug, { getRegion, getDestination }) {
 }
 
 export async function generateMetadata({ params }) {
-  const { destinations } = await getCatalog();
   const { lang, slug } = await params;
-  const r = resolve(slug, await getCatalog());
+  const [catalog, dict] = await Promise.all([getCatalog(), getDictionary(lang)]);
+  const r = resolve(slug, catalog);
   if (!r) return notFoundMetadata();
-  const dict = await getDictionary(lang);
   const p = await getPageText("detail", lang, dict);
   const name = tr(r.item.name, lang);
   return pageMetadata({
@@ -55,6 +54,8 @@ export async function generateMetadata({ params }) {
 }
 
 async function DestinationPageContent({ params }) {
+  const { lang, slug } = await params;
+  const [catalog, dict] = await Promise.all([getCatalog(), getDictionary(lang)]);
   const {
     destinations,
     regions,
@@ -64,11 +65,9 @@ async function DestinationPageContent({ params }) {
     toursByDestination,
     allPosts,
     getGuideCategory,
-  } = await getCatalog();
-  const { lang, slug } = await params;
-  const r = resolve(slug, await getCatalog());
+  } = catalog;
+  const r = resolve(slug, catalog);
   if (!r) notFound();
-  const dict = await getDictionary(lang);
   // Chữ chung (CMS → Giao diện trang → Chữ chung trên trang chi tiết) + lời giới thiệu miền dùng chung với
   // trang Tất cả điểm đến (CMS → Giao diện trang → Tất cả điểm đến) — chưa sửa = từ điển / data/regions.js
   const [p, all] = await Promise.all([

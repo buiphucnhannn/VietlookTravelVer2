@@ -43,6 +43,7 @@ export default function Carousel({
   const [page, setPage] = useState(0);
   const [paused, setPaused] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [inView, setInView] = useState(false);
 
   // Bề rộng 1 card đo chính xác tới phần lẻ (offsetWidth làm tròn → lệch dồn qua nhiều card, mobile 80% rất dễ lẻ)
   const step = () => track.current?.firstElementChild?.getBoundingClientRect().width || 1;
@@ -181,10 +182,27 @@ export default function Carousel({
   }, [normalize, syncPage]);
 
   useEffect(() => {
-    if (!autoplay || still || paused || dragging || n < 2) return;
+    const el = track.current;
+    if (!autoplay || still || !el) return;
+    let visible = false;
+    const sync = () => setInView(visible && !document.hidden);
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      sync();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [autoplay, still]);
+
+  useEffect(() => {
+    if (!autoplay || still || paused || dragging || !inView || n < 2) return;
     const id = setInterval(() => go(1), autoplay);
     return () => clearInterval(id);
-  }, [autoplay, still, paused, dragging, go, n]);
+  }, [autoplay, still, paused, dragging, inView, go, n]);
 
   // ---- Kéo bằng chuột ----
   const onPointerDown = (e) => {

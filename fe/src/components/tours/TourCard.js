@@ -62,7 +62,8 @@ export default function TourCard({
           src={card.image}
           alt=""
           fill
-          priority={priority}
+          preload={priority}
+          fetchPriority={priority ? "high" : undefined}
           // Ảnh nguồn đa số ngang 3:2 mà khung dọc (4:5) / vuông → object-cover phóng ảnh theo
           // chiều cao: bề rộng ảnh cần ≈ 1.9× (vuông: 1.5×) bề rộng thẻ, nếu không sẽ bị mờ.
           // Điện thoại (< 640px) khung NGANG 5:4 → chỉ cần ≈ 1.2× bề rộng thẻ (không tải ảnh 1280px).

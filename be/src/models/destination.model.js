@@ -20,5 +20,6 @@ const destinationSchema = new Schema(
 );
 
 destinationSchema.index({ region: 1, order: 1 });
+destinationSchema.index({ isActive: 1, order: 1, createdAt: 1 });
 
 export const Destination = model("Destination", destinationSchema);

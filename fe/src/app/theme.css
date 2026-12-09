@@ -533,3 +533,18 @@ html:lang(vi),
 .marquee:focus-within .marquee-track {
   animation-play-state: paused;
 }
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin-slow,
+  .animate-spin-slower,
+  .animate-spin-reverse,
+  .animate-float,
+  .animate-road {
+    animation: none !important;
+  }
+}

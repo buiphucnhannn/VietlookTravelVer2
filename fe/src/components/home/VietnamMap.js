@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Clock, MapPin } from "lucide-react";
@@ -103,14 +103,33 @@ function layoutLabels(items) {
  */
 // `autoPlay={false}`: không tự chuyển ghim (bản xem trước trong CMS) — website để mặc định.
 export default function VietnamMap({ items, labels, lang, autoPlay = true }) {
+  const rootRef = useRef(null);
   const [active, setActive] = useState(items[0]?.slug);
   const [auto, setAuto] = useState(autoPlay);
+  const [inView, setInView] = useState(false);
   const cur = items.find((d) => d.slug === active) || items[0];
   // Chỗ đặt nhãn các điểm chính (tính 1 lần, giống nhau ở máy chủ và trình duyệt)
   const layout = useMemo(() => layoutLabels(items), [items]);
 
   useEffect(() => {
-    if (!auto) return;
+    const el = rootRef.current;
+    if (!auto || !el) return;
+    let visible = false;
+    const sync = () => setInView(visible && !document.hidden);
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      sync();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [auto]);
+
+  useEffect(() => {
+    if (!auto || !inView) return;
     const t = setInterval(() => {
       setActive((s) => {
         const i = items.findIndex((d) => d.slug === s);
@@ -118,7 +137,7 @@ export default function VietnamMap({ items, labels, lang, autoPlay = true }) {
       });
     }, 5000);
     return () => clearInterval(t);
-  }, [auto, items]);
+  }, [auto, inView, items]);
 
   const pick = (slug) => {
     setAuto(false);
@@ -126,7 +145,7 @@ export default function VietnamMap({ items, labels, lang, autoPlay = true }) {
   };
 
   return (
-    <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
+    <div ref={rootRef} className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
       {/* Bản đồ */}
       <div className="relative mx-auto w-full max-w-[460px]" style={{ aspectRatio: `${W}/${H}` }}>
         <svg viewBox={VN_VIEWBOX} className="absolute inset-0 size-full" aria-hidden>

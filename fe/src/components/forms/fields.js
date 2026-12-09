@@ -1,13 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { useState, useSyncExternalStore } from "react";
 import { CheckCircle2, Copy, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isISODate } from "@/lib/dates";
 import DatePicker from "@/components/ui/DatePicker";
-import TimePicker from "@/components/ui/TimePicker";
 import Captcha, { resetCaptcha, waitForCaptcha } from "./Captcha";
+
+const TimePicker = dynamic(() => import("@/components/ui/TimePicker"));
 
 export { Captcha };
 

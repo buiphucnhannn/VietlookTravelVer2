@@ -124,6 +124,7 @@ export default function RibbonStar({
         alt=""
         width={1100}
         height={1166}
+        sizes="(min-width: 640px) 590px, 95vw"
         aria-hidden
         className="pointer-events-none absolute max-w-none drop-shadow-[0_10px_18px_rgba(90,60,20,0.25)]"
         style={{ left: "-4.56%", top: "-4.28%", width: "109.13%", height: "108.56%" }}
@@ -201,6 +202,7 @@ export default function RibbonStar({
             alt="Vietlook Travel"
             width={210}
             height={210}
+            sizes="(min-width: 640px) 80px, 16vw"
             className="absolute top-1/2 left-1/2 w-[63%] -translate-x-1/2 -translate-y-1/2"
           />
         </span>
@@ -212,6 +214,7 @@ export default function RibbonStar({
         alt=""
         width={1534}
         height={1635}
+        sizes="(min-width: 640px) 540px, 90vw"
         aria-hidden
         className="pointer-events-none absolute inset-0 size-full"
       />

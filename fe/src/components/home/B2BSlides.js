@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -10,8 +10,29 @@ import { cn } from "@/lib/utils";
  * các khung dùng cùng interval để không đổi ảnh cùng lúc).
  */
 export default function B2BSlides({ images, mask, interval = 4800, startDelay = 0, className }) {
+  const ref = useRef(null);
   const [index, setIndex] = useState(0);
+  const [active, setActive] = useState(false);
+
   useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let visible = false;
+    const sync = () => setActive(visible && !document.hidden);
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      sync();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!active) return;
     let id;
     const next = () => setIndex((i) => (i + 1) % images.length);
     const t = setTimeout(() => {
@@ -22,10 +43,11 @@ export default function B2BSlides({ images, mask, interval = 4800, startDelay = 
       clearTimeout(t);
       clearInterval(id);
     };
-  }, [images.length, interval, startDelay]);
+  }, [active, images.length, interval, startDelay]);
 
   return (
     <div
+      ref={ref}
       className={cn("absolute drop-shadow-[0_6px_10px_rgba(0,0,0,0.16)]", className)}
       aria-hidden
     >

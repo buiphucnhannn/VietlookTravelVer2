@@ -24,6 +24,7 @@ export default function BgImage({ src, tone = "light", position = "center", clas
         src={src}
         alt=""
         fill
+        quality={60}
         sizes="100vw"
         className="object-cover"
         style={{ objectPosition: position }}

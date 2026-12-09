@@ -37,9 +37,8 @@ import { subgrid } from "@/lib/subgrid";
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
-  const dict = await getDictionary(lang);
+  const [dict, seo] = await Promise.all([getDictionary(lang), getPageSeo("car-rental")]);
   const p = await getPageText("car-rental", lang, dict);
-  const seo = await getPageSeo("car-rental"); // CMS → Giao diện trang → Hiển thị trên Google
   return pageMetadata({
     lang,
     path: "/car-rental",
@@ -50,16 +49,19 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function CarRentalPage({ params }) {
-  const { fleet, carAreas } = await getCatalog();
-  // 3 đánh giá đầu tiên được chọn hiện ở trang Thuê xe (CMS → Đánh giá khách)
-  const reviews = (await getReviews("car")).slice(0, 3);
   const { lang } = await params;
-  const dict = await getDictionary(lang);
+  const [{ fleet, carAreas }, rawReviews, dict, info] = await Promise.all([
+    getCatalog(),
+    getReviews("car"),
+    getDictionary(lang),
+    getContactInfo(),
+  ]);
+  // 3 đánh giá đầu tiên được chọn hiện ở trang Thuê xe (CMS → Đánh giá khách)
+  const reviews = rawReviews.slice(0, 3);
   const t = dict.car;
   // Chữ / ảnh sửa được trong CMS → Giao diện trang → Thuê xe (chưa sửa = đúng chữ trong từ điển, ảnh có sẵn)
   const p = await getPageText("car-rental", lang, dict);
   const hidden = p.hidden ?? {}; // khối đã tắt trong CMS (Hiện / Ẩn trên website) → không hiện
-  const info = await getContactInfo(); // CMS → Thông tin liên hệ
   const c = {
     ...dict.common,
     fullName: dict.tour.fullName,
@@ -107,7 +109,8 @@ export default async function CarRentalPage({ params }) {
           src={p.heroImage}
           alt="Private car on the Ha Giang mountain pass, Vietnam"
           fill
-          priority
+          preload
+          fetchPriority="high"
           sizes="100vw"
           className="-z-20 object-cover object-[50%_70%]"
         />

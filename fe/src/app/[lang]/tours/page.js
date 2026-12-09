@@ -37,9 +37,8 @@ const weekCopyOf = (pk) => ({
 });
 
 export default async function ToursPage({ params }) {
-  const { allTours } = await getCatalog();
   const { lang } = await params;
-  const dict = await getDictionary(lang);
+  const [{ allTours }, dict] = await Promise.all([getCatalog(), getDictionary(lang)]);
   // Chữ / ảnh sửa được trong CMS → Giao diện trang → Tất cả tour (+ khối 1 / 2 / 3 tuần ở trang Gói tour)
   const [p, pk] = await Promise.all([
     getPageText("tours", lang, dict),

@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Images } from "lucide-react";
 import { cn } from "@/lib/utils";
-import Lightbox from "@/components/ui/Lightbox";
+
+const Lightbox = dynamic(() => import("@/components/ui/Lightbox"), { ssr: false });
 
 /** Album ảnh tour: lưới 1 ảnh lớn + 4 ảnh nhỏ, bấm để mở lightbox (ảnh lớn có logo Vietlook in chìm). */
 export default function TourGallery({ images, title, label }) {
@@ -29,7 +31,8 @@ export default function TourGallery({ images, title, label }) {
               src={src}
               alt={`${title} ${i + 1}`}
               fill
-              priority={i === 0}
+              preload={i === 0}
+              fetchPriority={i === 0 ? "high" : undefined}
               sizes={i === 0 ? "(min-width: 640px) 50vw, 100vw" : "25vw"}
               className="object-cover transition-transform duration-700 group-hover:scale-105"
             />

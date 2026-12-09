@@ -202,17 +202,31 @@ export const paymentService = {
     return (await this.config()).enabled;
   },
 
-  /** Cho website (không có mã bí mật) */
+  /** Cho website (không có mã bí mật, không giải mã key) */
   async publicConfig() {
-    const cfg = await this.config();
-    if (!cfg.enabled) return { enabled: false };
+    const s = await settingsService.paymentPublicMeta();
+    let enabled = Boolean(s.enabled && s.hasCreds);
+    let depositPercent = s.depositPercent;
+    let fee = feeCfg(s);
+    if (isFake()) {
+      enabled = true;
+      try {
+        const [d, fp, ff] = readFileSync(FAKE_FLAG_FILE, "utf8").trim().split(/\s+/).map(Number);
+        if (Number.isInteger(d) && d >= 10 && d <= 100) depositPercent = d;
+        if (fp >= 0 && fp <= 10)
+          fee = { feePercent: fp, feeFixedUsd: ff >= 0 && ff <= 50 ? ff : 0 };
+      } catch {
+        /* NINEPAY_FAKE=true, không có file */
+      }
+    }
+    if (!enabled) return { enabled: false };
     const fx = await fxService.getRate();
     return {
       enabled: true,
       provider: "9pay",
-      depositPercent: cfg.depositPercent,
-      feePercent: cfg.fee.feePercent,
-      feeFixedUsd: cfg.fee.feeFixedUsd,
+      depositPercent,
+      feePercent: fee.feePercent,
+      feeFixedUsd: fee.feeFixedUsd,
       currency: "VND",
       priceCurrency: "USD",
       rate: fx.rate,

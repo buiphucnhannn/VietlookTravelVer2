@@ -49,20 +49,24 @@ const validatePageCopy = (req, res, next) =>
 
 /* ---------- /public — website đọc (không cần đăng nhập) ---------- */
 export const publicRoutes = Router();
-publicRoutes.get("/tours", publicController.tours);
-publicRoutes.get("/tours/:slug", slugParam, publicController.tour);
-publicRoutes.get("/destinations", publicController.destinations);
-publicRoutes.get("/themes", publicController.themes);
-publicRoutes.get("/articles", publicController.articles);
-publicRoutes.get("/articles/:slug", slugParam, publicController.article);
-publicRoutes.get("/taxonomy", publicController.taxonomy);
-publicRoutes.get("/services", publicController.services);
-publicRoutes.get("/pages", publicController.pages);
-publicRoutes.get("/page-copy/:key", requirePageCopyKey, publicController.pageCopy);
-publicRoutes.get("/reviews", publicController.reviews);
-publicRoutes.get("/home", publicController.home);
-publicRoutes.get("/slugs", publicController.slugs);
-publicRoutes.get("/site", publicController.site);
+const publicCache = (_req, res, next) => {
+  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  next();
+};
+publicRoutes.get("/tours", publicCache, publicController.tours);
+publicRoutes.get("/tours/:slug", publicCache, slugParam, publicController.tour);
+publicRoutes.get("/destinations", publicCache, publicController.destinations);
+publicRoutes.get("/themes", publicCache, publicController.themes);
+publicRoutes.get("/articles", publicCache, publicController.articles);
+publicRoutes.get("/articles/:slug", publicCache, slugParam, publicController.article);
+publicRoutes.get("/taxonomy", publicCache, publicController.taxonomy);
+publicRoutes.get("/services", publicCache, publicController.services);
+publicRoutes.get("/pages", publicCache, publicController.pages);
+publicRoutes.get("/page-copy/:key", publicCache, requirePageCopyKey, publicController.pageCopy);
+publicRoutes.get("/reviews", publicCache, publicController.reviews);
+publicRoutes.get("/home", publicCache, publicController.home);
+publicRoutes.get("/slugs", publicCache, publicController.slugs);
+publicRoutes.get("/site", publicCache, publicController.site);
 publicRoutes.get("/payment-config", paymentController.publicConfig);
 
 /* ---------- /enquiries — khách gửi form; CMS quản lý ---------- */

@@ -65,14 +65,16 @@ export const publicController = {
   reviews: async (_req, res) => ok(res, await publicService.reviews()),
   home: async (_req, res) => ok(res, await publicService.home()),
   slugs: async (_req, res) => ok(res, await publicService.slugs()),
-  site: async (_req, res) =>
-    ok(res, {
-      tracking: await settingsService.getTracking(),
-      smallGroup: await settingsService.getSmallGroup(),
+  site: async (_req, res) => {
+    const [tracking, smallGroup, contact, reviewStats] = await Promise.all([
+      settingsService.getTracking(),
+      settingsService.getSmallGroup(),
       // Thông tin liên hệ công ty (CMS → Thông tin liên hệ) — website dùng cho đầu / chân trang, nút chat…
-      contact: await settingsService.getContact(),
-      reviewStats: await reviewStatsService.publicStats(),
-    }),
+      settingsService.getContact(),
+      reviewStatsService.publicStats(),
+    ]);
+    return ok(res, { tracking, smallGroup, contact, reviewStats });
+  },
 
   /** Khách gửi form (đặt tour, thiết kế tour, xe, visa, liên hệ, đối tác) */
   async submitEnquiry(req, res) {

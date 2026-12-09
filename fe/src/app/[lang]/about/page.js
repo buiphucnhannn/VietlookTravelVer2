@@ -23,9 +23,8 @@ import { cn } from "@/lib/utils";
 import { subgrid } from "@/lib/subgrid";
 
 export async function generateMetadata({ params }) {
-  const { about, aboutPage } = await getCatalog();
   const { lang } = await params;
-  const dict = await getDictionary(lang);
+  const [{ about, aboutPage }, dict] = await Promise.all([getCatalog(), getDictionary(lang)]);
   return pageMetadata({
     lang,
     path: "/about",
@@ -37,10 +36,12 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function AboutPage({ params }) {
-  const { about, aboutPage, allTours, allPosts } = await getCatalog();
-  const reviews = await getReviews("about");
   const { lang } = await params;
-  const dict = await getDictionary(lang);
+  const [{ about, aboutPage, allTours, allPosts }, reviews, dict] = await Promise.all([
+    getCatalog(),
+    getReviews("about"),
+    getDictionary(lang),
+  ]);
   // Tiêu đề / mô tả đầu trang sửa trong CMS (Giới thiệu & chính sách); chưa nhập → câu mặc định
   // Các dòng chữ / ảnh / số liệu còn lại cũng sửa trong CMS; ô nào (của ngôn ngữ đang xem) để trống
   // → dùng câu mặc định của đúng ngôn ngữ đó

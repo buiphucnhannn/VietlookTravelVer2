@@ -54,7 +54,12 @@ export default function PlannerView({ lang, dict, destinationOptions, contact })
         </div>
         <TripPlannerForm
           lang={lang}
-          t={{ ...dict.planner, ...dict.tour }}
+          t={{
+            ...dict.planner,
+            fullName: dict.tour.fullName,
+            phone: dict.tour.phone,
+            nationality: dict.tour.nationality,
+          }}
           c={dict.common}
           destinationOptions={destinationOptions}
         />

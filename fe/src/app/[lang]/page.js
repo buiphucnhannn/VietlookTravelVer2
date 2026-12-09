@@ -31,9 +31,7 @@ import { DEFAULT_GRID, pairOf } from "@/data/destination-grid";
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
-  const dict = await getDictionary(lang);
-  // CMS → Trang chủ → Hiển thị trên Google (ô trống = câu mặc định của website)
-  const seo = await getHomeSeo();
+  const [dict, seo] = await Promise.all([getDictionary(lang), getHomeSeo()]);
   return pageMetadata({
     lang,
     title: { absolute: seoField(seo, lang, "title") || dict.meta.title },
@@ -43,24 +41,26 @@ export async function generateMetadata({ params }) {
 
 export default async function HomePage({ params }) {
   const { lang } = await params;
-  const baseDict = await getDictionary(lang);
-  const {
-    home,
-    destinations,
-    regions,
-    getRegion,
-    getDestination,
-    plannerOptions,
-    homeThemes,
-    countFor,
-    longTours,
-    featuredTours,
-    toCard,
-    toursByDestination,
-    allPosts,
-    monthPosts,
-  } = await getCatalog();
-  const reviews = await getReviews("home");
+  const [
+    baseDict,
+    {
+      home,
+      destinations,
+      regions,
+      getRegion,
+      getDestination,
+      plannerOptions,
+      homeThemes,
+      countFor,
+      longTours,
+      featuredTours,
+      toCard,
+      toursByDestination,
+      allPosts,
+      monthPosts,
+    },
+    reviews,
+  ] = await Promise.all([getDictionary(lang), getCatalog(), getReviews("home")]);
   // Câu chữ các khối: bản đã sửa trong CMS → Trang chủ đè lên câu mặc định của từ điển (ô trống → mặc định)
   // (chữ trong CMS cũng được điền số đánh giá mới nhất: {taCount}, {gScore}… — lib/review-stats.js)
   const dict = {
@@ -142,7 +142,7 @@ export default async function HomePage({ params }) {
       )}
       {!hidden.b2b && <B2BBlock lang={lang} dict={dict} images={images} />}
       {!hidden.map && (
-        <section className="bg-cream-100 py-14 lg:py-[4.5rem]" id="map">
+        <section className="cv-auto bg-cream-100 py-14 lg:py-[4.5rem]" id="map">
           <Container>
             <SectionHeading
               eyebrow={dict.home.mapEyebrow}
