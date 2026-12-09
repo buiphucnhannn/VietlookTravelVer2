@@ -9,18 +9,22 @@ import { useA11y } from "./A11y";
 
 const GREET_KEY = "vl-greet-dismissed";
 const GREET_DELAY = 4000; // ms sau khi tải trang mới hiện lời chào
+const GREET_SNOOZE = 12 * 60 * 60 * 1000; // tắt rồi thì 12 giờ không hiện lại (hết lượt xem này; lần sau ghé mới chào lại)
 
-/** Đọc / ghi sessionStorage an toàn (chế độ ẩn danh, chặn cookie… có thể ném lỗi) */
+/** Khách bấm × (hoặc mở chat) → lưu thời điểm vào localStorage (dùng chung mọi tab):
+ *  trong lượt xem đó không hiện lại dù chuyển trang / mở thêm tab; ghé lại sau 12 giờ mới chào lại.
+ *  Đọc / ghi an toàn (chế độ ẩn danh, chặn lưu trữ… có thể ném lỗi). */
 const greetDismissed = () => {
   try {
-    return sessionStorage.getItem(GREET_KEY) === "1";
+    const at = Number(localStorage.getItem(GREET_KEY));
+    return at > 0 && Date.now() - at < GREET_SNOOZE;
   } catch {
     return false;
   }
 };
 const rememberGreet = () => {
   try {
-    sessionStorage.setItem(GREET_KEY, "1");
+    localStorage.setItem(GREET_KEY, String(Date.now()));
   } catch {
     /* không lưu được → lần sau hiện lại, không sao */
   }
@@ -34,7 +38,7 @@ export const openContact = (what = "menu") => {
 
 /** Nút liên hệ nhanh nổi: WhatsApp, WeChat, LINE, Zalo, hotline + về đầu trang.
  *  WeChat / LINE không có link mở thẳng tin nhắn → hộp thoại hiện WeChat ID / số điện thoại kèm nút chép.
- *  Lời chào nhỏ hiện sau vài giây (mỗi phiên 1 lần, bấm × là thôi), nằm BÊN TRÁI nút chat → không đè nút
+ *  Lời chào nhỏ hiện sau vài giây (bấm × hoặc mở chat → 12 giờ không hiện lại, mọi tab), nằm BÊN TRÁI nút chat → không đè nút
  *  "lên đầu trang" (ở phía trên); tự ẩn khi đè lên khung đặt tour (data-book-card). */
 export default function FloatingContact({ labels, contact, messaging }) {
   const a11y = useA11y();
@@ -42,16 +46,23 @@ export default function FloatingContact({ labels, contact, messaging }) {
   const [dialog, setDialog] = useState(null); // null | "wechat" | "line"
   const [copied, setCopied] = useState(null);
   const [showTop, setShowTop] = useState(false);
-  const [greet, setGreet] = useState(false); // lời chào đang bật (chưa bị tắt trong phiên)
+  const [greet, setGreet] = useState(false); // lời chào đang bật (khách chưa tắt trong lượt xem này)
   const [blocked, setBlocked] = useState(false); // tạm ẩn vì đang đè khung đặt tour
   const box = useRef(null);
   const bubble = useRef(null);
 
-  // Lời chào: hiện sau GREET_DELAY nếu phiên này khách chưa tắt
+  // Lời chào: hiện sau GREET_DELAY nếu 12 giờ qua khách chưa tắt
   useEffect(() => {
     if (greetDismissed()) return;
-    const id = setTimeout(() => setGreet(true), GREET_DELAY);
-    return () => clearTimeout(id);
+    // kiểm tra lại lúc hiện: khách có thể vừa tắt ở tab khác trong 4 giây chờ
+    const id = setTimeout(() => !greetDismissed() && setGreet(true), GREET_DELAY);
+    // tắt ở 1 tab → các tab đang mở khác cũng ẩn lời chào ngay
+    const onStorage = (e) => e.key === GREET_KEY && greetDismissed() && setGreet(false);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   const dismissGreet = () => {
