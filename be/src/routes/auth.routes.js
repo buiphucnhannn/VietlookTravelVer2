@@ -2,6 +2,7 @@ import { Router } from "express";
 import { ipKeyGenerator } from "express-rate-limit";
 import { authController } from "../controllers/auth.controller.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
+import { requireLoginCaptcha } from "../middlewares/captcha.middleware.js";
 import { limiter } from "../middlewares/rate-limit.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import { changePasswordSchema, loginSchema } from "../validators/auth.validator.js";
@@ -54,6 +55,7 @@ router.post(
   globalLoginLimiter,
   accountLimiter, // trước ipLimiter: lần bị chặn của 1 tài khoản không cộng vào trần chung của IP
   ipLimiter,
+  requireLoginCaptcha, // sau giới hạn tần suất: lượt bị chặn không tốn lượt gọi Cloudflare
   validate({ body: loginSchema }),
   authController.login,
 );

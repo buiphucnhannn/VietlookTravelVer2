@@ -9,6 +9,7 @@ import {
   DateInput,
   Field,
   FormError,
+  Captcha,
   Honeypot,
   Input,
   PhoneInput,
@@ -360,6 +361,7 @@ export default function TripPlannerForm({ lang, t, c, destinationOptions, compac
       </div>
 
       <div className="mt-6 space-y-4">
+        <Captcha lang={lang} />
         <FormError show={!!error} text={error} />
         <FormError show={status === "error"} text={sendError || c.errorGeneric} />
         <div className="flex items-center justify-between gap-3">

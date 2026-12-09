@@ -17,6 +17,7 @@ import {
 import { safeNext } from "@/config/urls.mjs";
 import { ApiError, api, rememberAdminLoginPath } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import Captcha, { resetCaptcha, waitForCaptcha } from "@/components/forms/Captcha";
 
 /** Mã lỗi backend → câu thông báo thân thiện */
 function messageFor(err) {
@@ -33,6 +34,8 @@ function messageFor(err) {
       return /đăng nhập/i.test(err.message ?? "")
         ? `Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau khoảng ${minutes} phút.`
         : `Bạn thao tác quá nhanh. Vui lòng đợi khoảng ${minutes} phút rồi thử lại.`;
+    case "CAPTCHA_FAILED":
+      return "Chưa xác minh được bạn không phải máy. Vui lòng hoàn tất ô xác minh rồi đăng nhập lại.";
     case "VALIDATION_ERROR":
       return "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.";
     case "CSRF_REJECTED":
@@ -78,12 +81,16 @@ export default function LoginForm() {
     if (status === "sending") return;
     if (!username.trim() || !password)
       return setError("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.");
+    const formEl = e.currentTarget;
     setStatus("sending");
     setError("");
     try {
+      // Chờ Cloudflare Turnstile (thường < 1 giây; nếu cần bấm xác minh thì ô hiện ngay trên nút Đăng nhập)
+      const captcha = await waitForCaptcha(formEl);
       await api("/auth/login", {
         method: "POST",
         body: { username: username.trim(), password, remember },
+        headers: captcha ? { "X-Captcha-Token": captcha } : undefined,
         retry: false,
       });
       rememberAdminLoginPath();
@@ -91,8 +98,10 @@ export default function LoginForm() {
       router.replace(safeNext(params.get("next")));
       router.refresh();
     } catch (err) {
+      resetCaptcha(formEl); // token chỉ dùng được 1 lần
       setStatus("idle");
       setError(messageFor(err));
+      if (err?.code === "CAPTCHA_FAILED") return; // mật khẩu không sai → giữ nguyên
       setPassword(""); // xoá mật khẩu sai, giữ tên đăng nhập
       focusPassword.current = true;
     }
@@ -125,7 +134,7 @@ export default function LoginForm() {
     "flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 transition focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-100";
 
   return (
-    <form onSubmit={submit} noValidate className="mt-9 space-y-5">
+    <form onSubmit={submit} noValidate className="relative mt-9 space-y-5">
       {expired && !error && (
         <p
           role="status"
@@ -222,6 +231,8 @@ export default function LoginForm() {
           Ghi nhớ đăng nhập
         </span>
       </label>
+
+      <Captcha lang="vi" />
 
       <button
         type="submit"

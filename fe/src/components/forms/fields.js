@@ -7,7 +7,9 @@ import { cn } from "@/lib/utils";
 import { isISODate } from "@/lib/dates";
 import DatePicker from "@/components/ui/DatePicker";
 import TimePicker from "@/components/ui/TimePicker";
-import Captcha, { resetCaptcha } from "./Captcha";
+import Captcha, { resetCaptcha, waitForCaptcha } from "./Captcha";
+
+export { Captcha };
 
 export const inputClass =
   "h-12 w-full rounded-lg border border-border bg-white pr-4 pl-4 text-[0.95rem] text-ink placeholder:text-muted/70 transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none aria-[invalid=true]:border-sun-500 aria-[invalid=true]:ring-4 aria-[invalid=true]:ring-sun-500/10";
@@ -261,18 +263,18 @@ export function Chips({ options, value, onChange, multiple }) {
   );
 }
 
-/** Chống spam: ô ẩn (bot thường điền vào) + captcha Cloudflare Turnstile (chỉ hiện khi cần xác minh). */
+/**
+ * Chống spam lớp 1: ô ẩn (bot thường điền vào). Đặt ở đầu form.
+ * Lớp 2 là <Captcha lang={lang} /> (Cloudflare Turnstile) — đặt ngay TRÊN nút gửi, chỉ hiện khi cần xác minh.
+ */
 export function Honeypot() {
   return (
-    <>
-      <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
-        <label>
-          Company website
-          <input type="text" name="website_url" tabIndex={-1} autoComplete="off" />
-        </label>
-      </div>
-      <Captcha />
-    </>
+    <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+      <label>
+        Company website
+        <input type="text" name="website_url" tabIndex={-1} autoComplete="off" />
+      </label>
+    </div>
   );
 }
 
@@ -289,7 +291,8 @@ export function useEnquiry(type, lang) {
     setState({ status: "sending", code: null, error: null });
     try {
       const honeypot = formEl?.querySelector?.('[name="website_url"]')?.value || "";
-      const captcha = formEl?.querySelector?.('[name="cf-turnstile-response"]')?.value || "";
+      // Chờ Cloudflare kiểm tra xong (thường < 1 giây; nếu cần khách bấm xác minh thì ô hiện trên nút gửi)
+      const captcha = await waitForCaptcha(formEl);
       const res = await fetch("/api/v1/enquiries", {
         method: "POST",
         headers: {
@@ -312,6 +315,7 @@ export function useEnquiry(type, lang) {
         throw err;
       }
       const code = json?.data?.code;
+      resetCaptcha(formEl); // token đã dùng → lấy token mới nếu khách gửi tiếp (vd. ở lại bước thanh toán)
       setState({ status: "success", code, error: null });
       if (stay?.(json?.data)) return json?.data;
       // Chuyển sang trang cảm ơn (URL riêng để đo Google Ads); sự kiện chuyển đổi gửi ở đó khi khách đã đồng ý

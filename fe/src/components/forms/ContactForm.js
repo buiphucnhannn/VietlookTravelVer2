@@ -5,6 +5,7 @@ import { Check, Mail, Send } from "lucide-react";
 import {
   Field,
   FormError,
+  Captcha,
   Honeypot,
   Input,
   PhoneInput,
@@ -138,6 +139,7 @@ export default function ContactForm({ lang, t, c, type = "contact", extraFields 
         onChange={setConsent}
         error={errs.consent}
       />
+      <Captcha lang={lang} />
       <FormError show={hasFieldErrors(errs)} text={formMsg(lang).fix} />
       <FormError show={status === "error"} text={sendError || c.errorGeneric} />
       <button

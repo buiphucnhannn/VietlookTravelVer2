@@ -14,6 +14,7 @@ import {
   DateInput,
   Field,
   FormError,
+  Captcha,
   Honeypot,
   Input,
   PhoneInput,
@@ -671,6 +672,7 @@ function CheckoutModal({ lang, t, c, summary, payload, onClose }) {
                 onChange={setConsent}
                 error={errs.consent}
               />
+              <Captcha lang={lang} />
               <FormError
                 show={hasFieldErrors(errs)}
                 text={
@@ -883,6 +885,7 @@ export function CarQuoteForm({ lang, t, c, vehicles }) {
           }}
           error={errs.consent}
         />
+        <Captcha lang={lang} />
         <FormError show={hasFieldErrors(errs)} text={formMsg(lang).fix} />
         <FormError show={status === "error"} text={sendError || c.errorGeneric} />
         <button

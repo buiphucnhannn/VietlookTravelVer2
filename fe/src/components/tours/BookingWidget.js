@@ -24,6 +24,7 @@ import {
   Counter,
   DateInput,
   Field,
+  Captcha,
   Honeypot,
   Input,
   PhoneInput,
@@ -713,6 +714,7 @@ export default function BookingWidget({ lang, tour, t, c, payment, smallGroup })
       {/* Đáy khung (không cuộn): captcha khi cần + 1 dòng lỗi chung gọn + nút đặt */}
       <div className="shrink-0 space-y-2 pt-4 bk-mid:pt-3 bk-compact:space-y-1.5 bk-compact:pt-2.5">
         <Honeypot />
+        <Captcha lang={lang} />
         <InlineError show={!!error} text={error} />
         <InlineError show={status === "error"} text={sendError || c.errorGeneric} />
         <button
