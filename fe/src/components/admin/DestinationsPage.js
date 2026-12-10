@@ -352,7 +352,26 @@ function DestinationEditor({ initial, all, onClose, onSaved }) {
   return (
     <EditorModal
       size="xl"
-      title={isNew ? "Thêm điểm đến" : `${editVerb}: ${locText(initial.name)}`}
+      title={
+        isNew ? (
+          "Thêm điểm đến"
+        ) : d.slug ? (
+          <>
+            {editVerb}:{" "}
+            <a
+              href={`/destinations/${encodeURIComponent(d.slug)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Mở trang điểm đến ở tab mới"
+              className="no-underline transition-colors hover:text-brand-600"
+            >
+              {locText(initial.name)}
+            </a>
+          </>
+        ) : (
+          `${editVerb}: ${locText(initial.name)}`
+        )
+      }
       value={{ d, kw }}
       onClose={onClose}
       onSave={save}

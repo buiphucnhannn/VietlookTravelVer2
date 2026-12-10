@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { lp } from "@/i18n/config";
 import {
   AlertTriangle,
   CalendarCheck,
@@ -28,7 +29,7 @@ import { TODO_EVENT, toastError, useAdminList, useMutation, useOptions } from ".
 import { regions } from "@/data/regions";
 import { usePermission } from "./permissions";
 import { TrashActions, TrashTabs, trashNote, useTrash } from "./catalogShared";
-import { LANG_LABELS, PAYMENT_STATUSES, STATUSES, detailRows, sitePageName } from "./labels";
+import { LANG_LABELS, PAYMENT_STATUSES, STATUSES, detailLabel, detailRows, sitePageName } from "./labels";
 import { carRoutes, places as carPlaces, routeTitle } from "@/data/cars";
 import { airports as visaAirports } from "@/data/visa";
 import {
@@ -54,6 +55,12 @@ import {
 const PATH = "/enquiries";
 const AUTO_REFRESH_MS = 60_000; // tự tải lại danh sách khi tab đang mở
 const MAIL_OFF_TEXT = "Tính năng gửi email chưa được bật. Liên hệ bộ phận kỹ thuật để bật.";
+
+const LINK_HOVER = "no-underline transition-colors hover:text-brand-600";
+const tourPublicUrl = (slug, lang) => (slug ? `${lp(lang)}/tours/${encodeURIComponent(slug)}` : "");
+const destPublicUrl = (slug, lang) =>
+  slug ? `${lp(lang)}/destinations/${encodeURIComponent(slug)}` : "";
+const isInternalPath = (p) => typeof p === "string" && /^\/(?!\/)/.test(p);
 
 /* =========================================================================
  * Nhãn dùng chung (Dashboard cũng dùng)
@@ -485,7 +492,20 @@ export default function EnquiriesPage({ kind = "bookings" }) {
                       <td className={cn("px-4 py-3.5", isBookings && "text-left")}>
                         {isBookings ? (
                           <>
-                            <p className="line-clamp-1 text-slate-800">{e.tour?.title || "—"}</p>
+                            {e.tour?.slug ? (
+                              <a
+                                href={tourPublicUrl(e.tour.slug, e.lang)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(ev) => ev.stopPropagation()}
+                                title="Mở trang tour ở tab mới"
+                                className={cn("line-clamp-1 inline-block text-slate-800", LINK_HOVER)}
+                              >
+                                {e.tour?.title || "—"}
+                              </a>
+                            ) : (
+                              <p className="line-clamp-1 text-slate-800">{e.tour?.title || "—"}</p>
+                            )}
                             <p className="truncate text-xs text-slate-500">
                               {[fmtDay(e.departureDate), paxText(e)].filter(Boolean).join(" · ")}
                             </p>
@@ -566,9 +586,25 @@ export default function EnquiriesPage({ kind = "bookings" }) {
                       )}
                     </span>
                     {isBookings && e.tour?.title && (
-                      <span className="mt-0.5 line-clamp-1 text-xs text-slate-600">
-                        {e.tour.title}
-                      </span>
+                      e.tour.slug ? (
+                        <a
+                          href={tourPublicUrl(e.tour.slug, e.lang)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(ev) => ev.stopPropagation()}
+                          title="Mở trang tour ở tab mới"
+                          className={cn(
+                            "mt-0.5 line-clamp-1 inline-block text-xs text-slate-600",
+                            LINK_HOVER,
+                          )}
+                        >
+                          {e.tour.title}
+                        </a>
+                      ) : (
+                        <span className="mt-0.5 line-clamp-1 text-xs text-slate-600">
+                          {e.tour.title}
+                        </span>
+                      )
                     )}
                     {isBookings && (e.departureDate || e.adults) && (
                       <span className="block text-xs text-slate-500">
@@ -882,9 +918,36 @@ function EnquiryDetail({ id, canEdit, canDelete, onClose, onChanged, onDelete })
   const remove = () => onDelete(item);
 
   const isBooking = item?.type === "booking";
+  const allNames = { ...STATIC_NAMES, destinations, vehicles, levels };
+  const destLabel = detailLabel("destinations", item?.type);
+  const destSlugs =
+    item?.type === "planner" && Array.isArray(item?.details?.destinations)
+      ? item.details.destinations.filter(Boolean)
+      : [];
   const details = detailRows(item?.details, {
     type: item?.type,
-    names: { ...STATIC_NAMES, destinations, vehicles, levels },
+    names: allNames,
+  }).map(([k, v]) => {
+    if (k !== destLabel || !destSlugs.length) return [k, v];
+    const node = (
+      <>
+        {destSlugs.map((slug, idx) => (
+          <Fragment key={slug}>
+            {idx > 0 && ", "}
+            <a
+              href={destPublicUrl(slug, item.lang)}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Mở trang điểm đến ở tab mới"
+              className={LINK_HOVER}
+            >
+              {allNames[slug] || slug}
+            </a>
+          </Fragment>
+        ))}
+      </>
+    );
+    return [k, node, String(v).length > 60];
   });
   const cur = item?.estimate?.currency || "USD";
 
@@ -1029,7 +1092,19 @@ function EnquiryDetail({ id, canEdit, canDelete, onClose, onChanged, onDelete })
           {/* Tour */}
           {isBooking && (
             <Section title="Tour đặt">
-              <p className="font-semibold text-slate-900">{item.tour?.title || "—"}</p>
+              {item.tour?.slug ? (
+                <a
+                  href={tourPublicUrl(item.tour.slug, item.lang)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Mở trang tour ở tab mới"
+                  className={cn("inline-block font-semibold text-slate-900", LINK_HOVER)}
+                >
+                  {item.tour?.title || "—"}
+                </a>
+              ) : (
+                <p className="font-semibold text-slate-900">{item.tour?.title || "—"}</p>
+              )}
               {item.tour?.code && (
                 <p className="mt-0.5 font-mono text-xs text-slate-500">{item.tour.code}</p>
               )}
@@ -1103,9 +1178,21 @@ function EnquiryDetail({ id, canEdit, canDelete, onClose, onChanged, onDelete })
             <p className="flex min-w-0 items-center gap-1.5 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-500 ring-1 ring-slate-100">
               <Globe className="size-3.5 shrink-0" />
               <span className="shrink-0">Gửi từ trang:</span>
-              <span className="truncate text-slate-600" title={item.page}>
-                {sitePageName(item.page)}
-              </span>
+              {isInternalPath(item.page) ? (
+                <a
+                  href={item.page}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={item.page}
+                  className={cn("truncate text-slate-600", LINK_HOVER)}
+                >
+                  {sitePageName(item.page)}
+                </a>
+              ) : (
+                <span className="truncate text-slate-600" title={item.page}>
+                  {sitePageName(item.page)}
+                </span>
+              )}
             </p>
           )}
 
@@ -1317,10 +1404,13 @@ function InfoGrid({ rows, className, cols = 2 }) {
         className,
       )}
     >
-      {shown.map(([k, v]) => (
+      {shown.map(([k, v, wide]) => (
         <div
           key={k}
-          className={cn("min-w-0", cols > 1 && String(v).length > 60 && "col-span-full")}
+          className={cn(
+            "min-w-0",
+            cols > 1 && ((typeof v === "string" && v.length > 60) || wide) && "col-span-full",
+          )}
         >
           <dt className="text-xs text-slate-500">{k}</dt>
           <dd className="mt-0.5 text-sm font-medium break-words whitespace-pre-line text-slate-800">

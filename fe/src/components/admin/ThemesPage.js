@@ -260,7 +260,26 @@ function ThemeEditor({ initial, nextOrder, onClose, onSaved }) {
   return (
     <EditorModal
       size="xl"
-      title={isNew ? "Thêm chủ đề" : `${editVerb}: ${locText(initial.name)}`}
+      title={
+        isNew ? (
+          "Thêm chủ đề"
+        ) : d.slug ? (
+          <>
+            {editVerb}:{" "}
+            <a
+              href={`/themes/${encodeURIComponent(d.slug)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Mở trang chủ đề ở tab mới"
+              className="no-underline transition-colors hover:text-brand-600"
+            >
+              {locText(initial.name)}
+            </a>
+          </>
+        ) : (
+          `${editVerb}: ${locText(initial.name)}`
+        )
+      }
       value={d}
       onClose={onClose}
       onSave={save}

@@ -361,7 +361,26 @@ function TaxonomyEditor({ kind, initial, onClose, onSaved }) {
       open
       size="lg"
       onClose={close}
-      title={isNew ? `Thêm ${cfg.noun}` : `${canEdit ? "Sửa" : "Xem"}: ${locText(initial.name)}`}
+      title={
+        isNew ? (
+          `Thêm ${cfg.noun}`
+        ) : d.slug ? (
+          <>
+            {canEdit ? "Sửa" : "Xem"}:{" "}
+            <a
+              href={`/travel-guide/${kind === "author" ? "author" : "category"}/${encodeURIComponent(d.slug)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Mở trang trên website ở tab mới"
+              className="no-underline transition-colors hover:text-brand-600"
+            >
+              {locText(initial.name)}
+            </a>
+          </>
+        ) : (
+          `${canEdit ? "Sửa" : "Xem"}: ${locText(initial.name)}`
+        )
+      }
       footer={
         canEdit ? (
           <>
