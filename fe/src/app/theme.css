@@ -268,6 +268,29 @@ body {
     display: none;
   }
 
+  /* Vùng cuộn bên trong (khung đặt tour, hộp thoại, menu điện thoại…): ẨN thanh cuộn cho gọn mắt.
+     Còn nội dung phía trên / dưới → mép đó mờ dần (gợi ý cuộn tiếp). Không cuộn được → không mờ gì.
+     Vẫn cuộn bình thường bằng chuột, bàn phím, vuốt. Mờ mép dùng scroll-driven animation (trình duyệt cũ: chỉ ẩn thanh). */
+  .scroll-soft {
+    scrollbar-width: none;
+  }
+  .scroll-soft::-webkit-scrollbar {
+    display: none;
+  }
+  @supports (animation-timeline: scroll()) {
+    .scroll-soft {
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 var(--soft-top),
+        #000 calc(100% - var(--soft-bottom)),
+        transparent 100%
+      );
+      animation: scroll-soft-edges linear both;
+      animation-timeline: scroll(self);
+    }
+  }
+
   /* Nội dung bài viết cẩm nang */
   .prose-guide {
     @apply text-[1.05rem] leading-8 text-foreground/90;
@@ -412,6 +435,24 @@ body {
   .prose-guide :is(th, td) > * + * {
     margin-top: 0.5em;
   }
+  /* Điện thoại: bảng co vừa khung (cột chia đều, chữ tự xuống dòng) → KHÔNG cuộn ngang trong bài
+     (vuốt xiên trong khung cuộn ngang làm trang bị "kẹt", phải đặt ngón tay chỗ khác mới lướt tiếp) */
+  @media (width < 40rem) {
+    .prose-guide .table-wrap,
+    .prose-guide > table {
+      overflow: hidden;
+    }
+    .prose-guide table {
+      table-layout: fixed;
+      font-size: 0.8125rem;
+    }
+    .prose-guide :is(th, td) {
+      min-width: 0;
+      padding: 0.5rem 0.625rem;
+      overflow-wrap: anywhere;
+      hyphens: auto;
+    }
+  }
   @media (min-width: 40rem) {
     .prose-guide table {
       font-size: 0.9375rem;
@@ -546,5 +587,33 @@ html:lang(vi),
   .animate-float,
   .animate-road {
     animation: none !important;
+  }
+}
+
+/* Độ mờ 2 mép của .scroll-soft theo vị trí cuộn (đầu: chỉ mờ đáy · giữa: mờ cả 2 · cuối: chỉ mờ đỉnh) */
+@property --soft-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --soft-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes scroll-soft-edges {
+  0% {
+    --soft-top: 0px;
+    --soft-bottom: 28px;
+  }
+  8% {
+    --soft-top: 28px;
+  }
+  92% {
+    --soft-bottom: 28px;
+  }
+  100% {
+    --soft-top: 28px;
+    --soft-bottom: 0px;
   }
 }

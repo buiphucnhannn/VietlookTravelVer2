@@ -148,7 +148,7 @@ function fitDensity(root) {
 const frameCls = "relative lg:flex lg:min-h-0 lg:flex-1 lg:flex-col";
 // -mx/-my + px/py: chừa chỗ cho viền sáng (ring) khi chọn ô, không bị cắt bởi vùng cuộn
 const scrollCls =
-  "scrollbar-thin lg:-mx-2 lg:-my-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-2 lg:py-1";
+  "scroll-soft lg:-mx-2 lg:-my-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-2 lg:py-1";
 const inputCls = "bk-mid:h-11 bk-compact:h-9";
 
 /** Đặt tour online: chọn ngày, người lớn, trẻ em (độ tuổi) → giá tạm tính → gửi yêu cầu. */

@@ -1,17 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Images } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const Lightbox = dynamic(() => import("@/components/ui/Lightbox"), { ssr: false });
+const loadLightbox = () => import("@/components/ui/Lightbox");
+const Lightbox = dynamic(loadLightbox, { ssr: false });
+/** Rê chuột / chạm vào ảnh → tải trước ảnh lớn của popup (bấm là hiện ngay) */
+const warm = (src) => loadLightbox().then((m) => m.preloadLightbox(src, true));
 
 /** Album ảnh tour: lưới 1 ảnh lớn + 4 ảnh nhỏ, bấm để mở lightbox (ảnh lớn có logo Vietlook in chìm). */
 export default function TourGallery({ images, title, label }) {
   const [open, setOpen] = useState(null);
   const grid = images.slice(0, 5);
+  // Lúc rảnh: tải sẵn mã của popup xem ảnh (nhỏ) → lần bấm đầu không phải chờ tải mã
+  useEffect(() => {
+    const ric = window.requestIdleCallback ?? ((cb) => setTimeout(cb, 1500));
+    const id = ric(() => loadLightbox());
+    return () => (window.cancelIdleCallback ?? clearTimeout)(id);
+  }, []);
 
   return (
     <>
@@ -21,6 +30,8 @@ export default function TourGallery({ images, title, label }) {
             key={src}
             type="button"
             onClick={() => setOpen(i)}
+            onPointerEnter={() => warm(src)}
+            onFocus={() => warm(src)}
             className={cn(
               "group relative cursor-zoom-in overflow-hidden",
               i === 0 ? "col-span-4 row-span-2 sm:col-span-2" : "hidden sm:block",
@@ -43,6 +54,7 @@ export default function TourGallery({ images, title, label }) {
       <button
         type="button"
         onClick={() => setOpen(0)}
+        onPointerEnter={() => warm(images[0])}
         className="relative z-10 -mt-14 mr-4 ml-auto flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-ink shadow-lg"
       >
         <Images className="size-4" /> {label} ({images.length})

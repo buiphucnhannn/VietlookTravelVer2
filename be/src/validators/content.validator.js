@@ -218,6 +218,7 @@ export const tourSchema = z
     days: z.coerce.number().int().min(0).max(120).default(1),
     nights: z.coerce.number().int().min(0).max(120).default(0),
     halfDay: z.boolean().default(false),
+    showGlance: z.boolean().default(true),
     destinations: z.array(slug).max(30).default([]),
     themes: z.array(slug).max(8).default([]),
     cruise: z.boolean().default(false),

@@ -562,7 +562,7 @@ function CheckoutModal({ lang, t, c, summary, payload, onClose }) {
           <X className="size-5" />
         </button>
         {status === "success" ? (
-          <div className="min-h-0 scrollbar-thin overflow-y-auto overscroll-contain p-5 sm:p-8">
+          <div className="scroll-soft min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-8">
             <SuccessPanel title={t.successTitle} text={t.successText} code={code} labels={c} />
           </div>
         ) : (
@@ -575,7 +575,7 @@ function CheckoutModal({ lang, t, c, summary, payload, onClose }) {
             <h3 className="shrink-0 border-b border-black/5 py-3.5 pr-14 pl-5 text-xl font-bold text-ink sm:pt-7 sm:pr-16 sm:pb-4 sm:pl-8 sm:text-2xl">
               {t.yourInfo}
             </h3>
-            <div className="min-h-0 flex-1 scrollbar-thin space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:px-8 sm:py-5">
+            <div className="scroll-soft min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:px-8 sm:py-5">
               <Honeypot />
               <dl className="space-y-2 rounded-2xl bg-[#f6f1e8] p-4 text-sm">
                 {rows.map(([k, v]) => (

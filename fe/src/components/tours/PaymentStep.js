@@ -64,7 +64,7 @@ export default function PaymentStep({ lang, code, offer, summary, p }) {
     >
       <div
         data-bk-scroll
-        className="scrollbar-thin space-y-5 lg:-mx-2 lg:-my-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-2 lg:py-1 bk-mid:space-y-3 bk-compact:space-y-2.5"
+        className="scroll-soft space-y-5 lg:-mx-2 lg:-my-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-2 lg:py-1 bk-mid:space-y-3 bk-compact:space-y-2.5"
       >
         <div className="text-center">
           <p className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">

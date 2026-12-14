@@ -68,66 +68,197 @@ function splitHeading(text) {
   return i > 0 && i <= 80 ? [text.slice(0, i), text.slice(i + 3)] : [text, ""];
 }
 
+/** Điền lại ô bị gộp dọc (rowSpan) để mỗi hàng đủ chữ → dùng cho dạng thẻ trên điện thoại */
+function fillRows(rows) {
+  const last = [];
+  return rows.map((r) =>
+    r.map((cell, k) => {
+      if (cell) last[k] = cell.text;
+      return String(cell ? cell.text : (last[k] ?? "")).trim();
+    }),
+  );
+}
+
+const isPrice = (t) => hasPrice(t) && t.length < 40;
+// Ô chỉ có số ("63", "1.250") — là giá khi tên dòng / tiêu đề cột / tên bảng nói về giá (VD dòng "USD/pax")
+const isNum = (t) => /^\d[\d.,]*$/.test(String(t ?? "").trim());
+const priceCtx = (...labels) => /usd|\$|price|giá|价/i.test(labels.join(" "));
+// Dòng chỉ có ô đầu, các ô sau trống → dòng ghi chú ("Note: Must be booked for 2 pax")
+const isNoteRow = (r) =>
+  r.length > 1 &&
+  String(r[0] ?? "").trim() !== "" &&
+  r.slice(1).every((c) => !String(c ?? "").trim());
+
+/**
+ * Điện thoại (< 640px): mỗi hàng của bảng thành 1 khối — tên hàng (hạng khách sạn / dịch vụ) in đậm, bên dưới là
+ * các cặp "tiêu đề cột → giá". Không còn khung cuộn ngang (vuốt xiên hay bị kẹt, che mất cột đầu).
+ * Các hàng liền nhau cùng tên (ô gộp dọc ở bảng gốc) gom chung 1 khối.
+ */
+export function MobileRows({ header, rows }) {
+  const heads = (header ?? []).map((h) => String(h?.text ?? h ?? "").trim());
+  const groups = [];
+  for (const r of fillRows(rows)) {
+    if (isNoteRow(r)) {
+      groups.push({ note: r[0] });
+      continue;
+    }
+    // Cột đầu là chữ (hạng khách sạn, dịch vụ…) → làm tên khối; cột đầu đã là giá → không có tên riêng
+    const label = r.length > 1 && !isPrice(r[0]) ? r[0] : "";
+    const start = label ? 1 : 0;
+    const pairs = r
+      .slice(start)
+      .map((v, k) => [heads[k + start] ?? "", v])
+      .filter(([, v]) => v)
+      .map(([h, v]) => [h, v, isPrice(v) || (isNum(v) && priceCtx(label, h, heads[0]))]);
+    const last = groups.at(-1);
+    if (last && label && last.label === label) last.items.push(pairs);
+    else groups.push({ label, items: [pairs] });
+  }
+  return (
+    <ul className="divide-y divide-border sm:hidden">
+      {groups.map((g, i) =>
+        g.note ? (
+          <li key={i} className="bg-surface/70 px-4 py-2.5 text-[13px] text-ink/70 italic">
+            {usdText(g.note)}
+          </li>
+        ) : (
+          <li key={i} className="space-y-2.5 px-4 py-3.5">
+            {g.label && (
+              <p className="text-sm leading-snug font-semibold text-ink">{usdText(g.label)}</p>
+            )}
+            {g.items.map((pairs, k) => {
+              // 2 cột chỉ khi mỗi cặp "nhãn + giá" đủ ngắn để nằm gọn nửa bề ngang
+              // (VD "2–3 Pax 327"); nhãn dài như "3★ hotel 332 USD" → 1 cột cho khỏi xuống dòng
+              const grid =
+                pairs.length > 1 &&
+                pairs.every(
+                  ([h, v, money]) => money && usdText(h).length + usdText(v).length <= 12,
+                );
+              return (
+                <dl
+                  key={k}
+                  className={cn(
+                    "grid gap-x-5 gap-y-1.5 text-sm",
+                    grid ? "grid-cols-2" : "grid-cols-1",
+                    k > 0 && "border-t border-dashed border-border pt-2.5",
+                  )}
+                >
+                  {pairs.map(([h, v, money], n) => (
+                    <div key={n} className="flex items-baseline justify-between gap-3">
+                      {h && <dt className="min-w-0 text-muted">{usdText(h)}</dt>}
+                      <dd
+                        className={cn(
+                          money
+                            ? "shrink-0 font-semibold whitespace-nowrap text-sun-600"
+                            : "text-ink/80",
+                          !h && "text-left",
+                        )}
+                      >
+                        {usdText(v)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              );
+            })}
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
+
 export default function PriceTable({ table }) {
   const { caption, header, rows } = normalizeTable(table.rows);
   const heading = [table.heading !== "Price" && table.heading, caption].filter(Boolean).join(" · ");
   const [title, sub] = splitHeading(heading);
   const cols = Math.max(header?.length ?? 0, ...rows.map((r) => r.length));
+  const filled = fillRows(rows);
+  const tight = cols >= 6; // bảng nhiều cột → ô hẹp lại cho vừa khung
+  const money = (text, i, k) =>
+    isPrice(text) || (isNum(text) && priceCtx(heading, filled[i]?.[0], header?.[k]?.text));
 
   return (
-    <div className="overflow-x-auto rounded-xl ring-1 ring-border">
+    // Khung bo góc không cuộn; tiêu đề xanh nằm NGOÀI vùng cuộn → luôn phủ kín bề ngang.
+    // Bảng ít cột (VD "Số khách | Giá") không kéo giãn hết bề ngang → cột không bị rộng hoác, giá nằm gần nhãn
+    <div
+      className={cn(
+        "overflow-hidden rounded-xl ring-1 ring-border",
+        cols <= 2 ? "sm:max-w-md" : cols === 3 && "sm:max-w-xl",
+      )}
+    >
       {heading && (
         <div className="bg-brand-600 px-4 py-2.5 text-white">
           <p className="text-sm font-semibold">{title}</p>
           {sub && <p className="mt-0.5 text-xs leading-relaxed text-white/80">{sub}</p>}
         </div>
       )}
-      {/* Ô ngắn (số khách, giá, hạng…) căn giữa cho cân đối; ô chữ dài (ghi chú, điều kiện) căn trái cho dễ đọc.
-          Bảng ≤ 3 cột vừa màn hình điện thoại → không ép rộng tối thiểu (khỏi phải cuộn ngang). */}
-      <table className={cn("w-full text-sm", cols > 3 && "min-w-[520px]")}>
-        {header && (
-          <thead className="bg-brand-50 text-brand-800">
-            <tr>
-              {header.map((h, j) => (
-                <th
-                  key={j}
-                  className={cn(
-                    "px-4 py-3 align-middle font-semibold",
-                    longCol(rows, j) ? "text-left" : "text-center",
-                  )}
-                >
-                  {h.text}
-                </th>
-              ))}
-            </tr>
-          </thead>
-        )}
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i} className="border-t border-border first:border-t-0">
-              {r.map((cell, k) =>
-                cell ? (
-                  <td
-                    key={k}
-                    rowSpan={cell.rowSpan}
+      <MobileRows header={header} rows={rows} />
+      {/* Từ 640px: dạng bảng. Ô ngắn (số khách, giá, hạng…) căn giữa; ô chữ dài (ghi chú, điều kiện) căn trái.
+          Bảng rất rộng mới cuộn ngang trong vùng của bảng (tiêu đề xanh đứng yên phía trên). */}
+      <div className="hidden overflow-x-auto sm:block">
+        <table className={cn("w-full text-sm", cols > 5 && "min-w-[640px]")}>
+          {header && (
+            <thead className="bg-brand-50 text-brand-800">
+              <tr>
+                {header.map((h, j) => (
+                  <th
+                    key={j}
                     className={cn(
-                      "px-4 py-3 align-middle",
-                      longCol(rows, k) ? "text-left" : "text-center",
-                      hasPrice(cell.text) && cell.text.length < 40
-                        ? "font-semibold whitespace-nowrap text-sun-600"
-                        : k === 0
-                          ? "font-medium text-ink"
-                          : "min-w-56 text-ink/80",
+                      "py-3 align-middle font-semibold",
+                      tight ? "px-3" : "px-4",
+                      longCol(rows, j) ? "text-left" : "text-center",
                     )}
                   >
-                    {usdText(cell.text)}
+                    {h.text}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+          )}
+          <tbody>
+            {rows.map((r, i) =>
+              // Dòng ghi chú (chỉ ô đầu có chữ) → 1 ô trải hết bề ngang, chữ nhỏ nghiêng
+              r.every(Boolean) && isNoteRow(r.map((c) => c.text)) ? (
+                <tr key={i} className="border-t border-border first:border-t-0">
+                  <td
+                    colSpan={cols}
+                    className="bg-surface/70 px-4 py-2.5 text-left text-[13px] text-ink/70 italic"
+                  >
+                    {usdText(r[0].text)}
                   </td>
-                ) : null,
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                </tr>
+              ) : (
+                <tr key={i} className="border-t border-border first:border-t-0">
+                  {r.map((cell, k) =>
+                    cell ? (
+                      <td
+                        key={k}
+                        rowSpan={cell.rowSpan}
+                        className={cn(
+                          "py-3 align-middle",
+                          tight ? "px-3" : "px-4",
+                          longCol(rows, k) ? "text-left" : "text-center",
+                          money(cell.text, i, k)
+                            ? "font-semibold whitespace-nowrap text-sun-600 tabular-nums"
+                            : k === 0
+                              ? cn(
+                                  "font-medium text-ink",
+                                  cell.text.length <= 18 && "whitespace-nowrap",
+                                )
+                              : cn("text-ink/80", cell.text.length > 40 && "min-w-48"),
+                        )}
+                      >
+                        {usdText(cell.text)}
+                      </td>
+                    ) : null,
+                  )}
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -236,11 +367,27 @@ export function PricingGrid({ pricing, lang }) {
   return (
     <div className="space-y-6">
       {tiers.length > 0 && (
-        <div className="overflow-x-auto rounded-xl ring-1 ring-border">
+        <div
+          className={cn(
+            "overflow-hidden rounded-xl ring-1 ring-border",
+            // 1 mức giá ("Số khách | Giá") → khung gọn, không kéo giãn hết bề ngang
+            cols.length === 1 ? "sm:max-w-md" : cols.length === 2 && "sm:max-w-xl",
+          )}
+        >
           <p className="bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white">
             {pl("perPerson", lang)}
           </p>
-          <table className="w-full text-sm">
+          {/* Điện thoại + nhiều hạng khách sạn → dạng khối (không cuộn ngang); còn lại bảng vừa khung */}
+          {cols.length > 1 && (
+            <MobileRows
+              header={[pl("group", lang), ...cols.map(([, n]) => pl("hotel", lang, { n }))]}
+              rows={tiers.map((t) => [
+                { text: `${range(t.minPax ?? 1, t.maxPax)} ${pl("pax", lang)}` },
+                ...cols.map(([k]) => ({ text: t[k] > 0 ? usd(t[k]) : "–" })),
+              ])}
+            />
+          )}
+          <table className={cn("w-full text-sm", cols.length > 1 && "hidden sm:table")}>
             <thead className="bg-brand-50 text-brand-800">
               <tr>
                 <th scope="col" className={`${th} text-center`}>

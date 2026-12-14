@@ -499,7 +499,10 @@ function Shell({ children }) {
           {sidebar}
         </aside>
 
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between bg-brand-950 px-4 text-white lg:hidden">
+        <header
+          data-sticky-header
+          className="sticky top-0 z-40 flex h-16 items-center justify-between bg-brand-950 px-4 text-white lg:hidden"
+        >
           <Link href={A()} className="flex items-center gap-2.5">
             <span className="grid size-10 place-items-center rounded-full bg-white ring-2 ring-amber-brand/70">
               <Image

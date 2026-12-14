@@ -102,6 +102,8 @@ const tourSchema = new Schema(
     days: { type: Number, min: 0, default: 1 },
     nights: { type: Number, min: 0, default: 0 },
     halfDay: { type: Boolean, default: false },
+    // Hiện bảng "Lịch trình tóm tắt" (tự dựng từ Bữa ăn / Đi kèm / Nghỉ đêm của từng ngày)
+    showGlance: { type: Boolean, default: true },
     regions: { type: [{ type: String, enum: REGION_VALUES }], default: [] },
     destinations: { type: [String], default: [], index: true }, // slug điểm đến
     themes: { type: [String], default: [], index: true }, // slug chủ đề

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import { watermarkLoader } from "@/lib/image-loader";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { cdnImage } from "@/lib/image-loader";
+import { ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { lockScroll } from "@/components/fx/SmoothScroll";
 import { useA11y } from "@/components/layout/A11y";
@@ -13,6 +13,73 @@ import { useA11y } from "@/components/layout/A11y";
  * Popup xem ảnh toàn màn hình: ảnh lớn, nút trước/sau, dải ảnh nhỏ, phím ← → Esc.
  * Render qua portal ra <body> để không bị kẹt trong phần tử cha có transform (vd. dải ảnh chạy marquee).
  */
+/**
+ * Ảnh lớn trong popup: chỉ dùng 3 cỡ cố định (1080 / 1600 / 2048px theo màn hình) → Cloudinary dùng lại bản đã
+ * dựng sẵn cho mọi khách (nhanh), không phải dựng ảnh cỡ lạ (+ logo in chìm) lần đầu cho từng màn hình.
+ */
+function bigWidth() {
+  const need = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
+  return need <= 1100 ? 1080 : need <= 1700 ? 1600 : 2048;
+}
+export const lightboxSrc = (src, watermark) => cdnImage(src, bigWidth(), undefined, { watermark });
+/** Bản rất nhỏ (cùng cỡ ảnh ở dải thumbnail) → hiện mờ ngay trong lúc chờ ảnh lớn */
+const placeholderSrc = (src) => cdnImage(src, 128);
+
+const warmed = new Set();
+/** Tải trước ảnh lớn (rê chuột vào album, ảnh kế bên trong popup) → bấm là hiện ngay */
+export function preloadLightbox(src, watermark = false) {
+  if (typeof window === "undefined" || !src) return;
+  const url = lightboxSrc(src, watermark);
+  if (warmed.has(url)) return;
+  warmed.add(url);
+  const img = new window.Image();
+  img.decoding = "async";
+  img.src = url;
+}
+
+/** Ảnh đang xem: ảnh mờ (bản nhỏ) hiện tức thì → ảnh nét hiện dần khi tải xong, có vòng xoay nếu tải lâu */
+function BigImage({ src, alt, watermark }) {
+  const [loaded, setLoaded] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (ref.current?.complete && ref.current.naturalWidth) setLoaded(true); // đã có trong bộ nhớ đệm
+  }, []);
+  return (
+    <div className="pointer-events-none absolute inset-0 sm:p-2 sm:px-20">
+      <div className="relative size-full">
+        {!loaded && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={placeholderSrc(src)}
+              alt=""
+              aria-hidden
+              className="absolute inset-0 size-full scale-[1.01] object-contain blur-md"
+            />
+            <Loader2
+              aria-hidden
+              className="absolute top-1/2 left-1/2 size-8 -translate-1/2 animate-spin text-white/70 [animation-delay:400ms]"
+            />
+          </>
+        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={ref}
+          src={lightboxSrc(src, watermark)}
+          alt={alt}
+          decoding="async"
+          fetchPriority="high"
+          onLoad={() => setLoaded(true)}
+          className={cn(
+            "absolute inset-0 size-full object-contain transition-opacity duration-300",
+            loaded ? "opacity-100" : "opacity-0",
+          )}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** watermark: ảnh lớn có logo Vietlook in chìm (album tour) */
 export default function Lightbox({
   images,
@@ -49,6 +116,13 @@ export default function Lightbox({
     lockScroll(true);
     return () => lockScroll(false);
   }, []);
+
+  // Tải trước ảnh trước / sau → bấm chuyển ảnh là hiện ngay
+  useEffect(() => {
+    if (n < 2) return;
+    preloadLightbox(images[(index + 1) % n], watermark);
+    preloadLightbox(images[(index - 1 + n) % n], watermark);
+  }, [images, index, n, watermark]);
 
   // Giữ ảnh nhỏ đang xem luôn nằm trong dải thumbnail
   useEffect(() => {
@@ -89,15 +163,7 @@ export default function Lightbox({
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
-        <Image
-          key={images[index]}
-          src={images[index]}
-          alt={alt}
-          fill
-          sizes="100vw"
-          {...(watermark && { loader: watermarkLoader })}
-          className="pointer-events-none animate-fade-up object-contain sm:p-2 sm:px-20"
-        />
+        <BigImage key={images[index]} src={images[index]} alt={alt} watermark={watermark} />
         {n > 1 && (
           <>
             <button

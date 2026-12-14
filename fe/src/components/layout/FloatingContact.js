@@ -358,7 +358,7 @@ export default function FloatingContact({ labels, contact, messaging }) {
           onClick={() => setDialog(null)}
         >
           <div
-            className="relative max-h-full w-full max-w-sm scrollbar-thin overflow-y-auto overscroll-contain rounded-3xl bg-white px-5 pt-7 pb-6 text-center shadow-2xl sm:p-7"
+            className="scroll-soft relative max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl bg-white px-5 pt-7 pb-6 text-center shadow-2xl sm:p-7"
             onClick={(e) => e.stopPropagation()}
           >
             <button

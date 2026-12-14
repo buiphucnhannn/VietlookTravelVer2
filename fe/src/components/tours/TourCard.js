@@ -23,6 +23,9 @@ const TOUR_LABELS = [
  * cùng hàng thẳng hàng ảnh · điểm đến · tiêu đề · mô tả · giá. `false` (dải trượt Carousel – cha không phải
  * lưới): giữ chỗ cố định 2 dòng cho tiêu đề và mô tả, điểm đến 1 dòng → các thẻ vẫn thẳng hàng.
  */
+// Link tới trang tour đặt prefetch (= true): Next 16 + partialPrefetching mặc định chỉ tải trước khung chung,
+// nội dung riêng của tour chờ tới lúc bấm (chậm 0,3–3 giây). Trang tour đã dựng sẵn (generateStaticParams)
+// → bản tải trước lấy từ bộ nhớ đệm tĩnh, không tốn thêm máy chủ; bấm vào là chuyển ngay.
 export default function TourCard({
   card,
   lang,
@@ -50,6 +53,7 @@ export default function TourCard({
     >
       <Link
         href={url}
+        prefetch
         className={cn(
           "arch relative block overflow-hidden bg-sand-300/40",
           // compact: ảnh vuông để lưới 8 tour trên trang chủ gọn trong 2 hàng
@@ -125,7 +129,7 @@ export default function TourCard({
           fixed && "min-h-[2lh]",
         )}
       >
-        <Link href={url} className="after:absolute after:inset-0">
+        <Link href={url} prefetch className="after:absolute after:inset-0">
           {card.title}
         </Link>
       </h3>
@@ -194,7 +198,7 @@ export function LongTourCard({ card, lang, labels }) {
       </div>
       <div className="flex flex-1 flex-col p-4">
         <h3 className="line-clamp-3 text-[1.02rem] leading-snug font-semibold tracking-wide text-ink">
-          <Link href={url} className="after:absolute after:inset-0 hover:text-forest-700">
+          <Link href={url} prefetch className="after:absolute after:inset-0 hover:text-forest-700">
             {card.title}
           </Link>
         </h3>
@@ -227,7 +231,11 @@ export function AuroraTourCard({ card, lang, labels }) {
   return (
     // Thẻ cao bằng nhau trong cùng hàng: tiêu đề luôn chiếm đúng 2 dòng, gạch dưới bám đáy thẻ
     <article className="group flex h-full flex-col">
-      <Link href={url} className="relative block aspect-[350/205] shrink-0 overflow-hidden">
+      <Link
+        href={url}
+        prefetch
+        className="relative block aspect-[350/205] shrink-0 overflow-hidden"
+      >
         <Image
           src={card.image}
           alt={card.title}
@@ -240,6 +248,7 @@ export function AuroraTourCard({ card, lang, labels }) {
         <h3 className="border-l-[6px] border-amber-brand pl-5 text-lg leading-snug font-medium text-ink uppercase">
           <Link
             href={url}
+            prefetch
             title={card.title}
             className="line-clamp-2 min-h-[2lh] hover:text-[#c98a0a]"
           >

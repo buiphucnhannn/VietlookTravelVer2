@@ -242,6 +242,7 @@ export function normalizeTour(d = {}) {
     days: d.days ?? 1,
     nights: d.nights ?? 0,
     halfDay: !!d.halfDay,
+    showGlance: d.showGlance !== false,
     destinations: strList(d.destinations),
     themes: strList(d.themes),
     cruise: !!d.cruise,
@@ -372,6 +373,7 @@ export function toTourPayload(t) {
     days: intOr(t.days, 1),
     nights: intOr(t.nights, 0),
     halfDay: !!t.halfDay,
+    showGlance: t.showGlance !== false,
     destinations: [...new Set(t.destinations)],
     themes: [...new Set(t.themes)].slice(0, 8),
     cruise: !!t.cruise,
@@ -970,6 +972,7 @@ function EditorBody({
             />
             <ItinerarySection
               t={t}
+              set={set}
               setContent={setContent}
               setDayShared={setDayShared}
               lang={lang}
@@ -1400,7 +1403,7 @@ const OverviewSection = memoOn(
  * ========================================================================= */
 
 const ItinerarySection = memoOn(
-  function ItinerarySection({ t, setContent, setDayShared, lang, setLang, onTranslated }) {
+  function ItinerarySection({ t, set, setContent, setDayShared, lang, setLang, onTranslated }) {
     const setL = useCallback((patch) => setContent(lang, patch), [lang, setContent]);
     // bản ngôn ngữ khác có nhiều ngày nhất → dùng làm khung (số ngày, bữa ăn) cho bản đang soạn
     const ref = LANG_KEYS.filter((l) => l !== lang).sort(
@@ -1421,11 +1424,100 @@ const ItinerarySection = memoOn(
           enDays={t.content[ref].itinerary}
           refName={langLabel(ref)}
         />
+        <GlancePreview days={t.content[lang].itinerary} on={t.showGlance} set={set} />
       </Section>
     );
   },
-  ["content", "seo"],
+  ["content", "seo", "showGlance"],
 );
+
+/** Bảng "Lịch trình tóm tắt" đúng như khách thấy trên trang tour — dựng từ Bữa ăn / Đi kèm / Nghỉ đêm
+ *  của từng ngày ở trên. Có nút bật/tắt; cột nào không ngày nào điền thì website tự ẩn (ở đây cũng vậy). */
+function GlancePreview({ days, on, set }) {
+  const filled = days.filter(
+    (d) => str(d.title).trim() || str(d.overnight).trim() || d.meals?.length,
+  );
+  const has = {
+    support: filled.some((d) => d.support),
+    meals: filled.some((d) => d.meals?.length),
+    stay: filled.some((d) => str(d.overnight).trim()),
+  };
+  const any = has.support || has.meals || has.stay;
+  const multi = filled.length > 1; // website chỉ hiện bảng với tour từ 2 ngày
+  const supportLabel = (v) => SUPPORT.find((s) => s.value === v)?.label;
+  const mealLabel = (m) => MEALS.find((x) => x.value === m)?.label;
+  const dash = <span className="text-slate-300">—</span>;
+  const th = "px-3 py-2 text-left text-[11px] font-bold tracking-wide text-slate-500 uppercase";
+  return (
+    <div className="mt-5 rounded-xl bg-slate-50/70 p-4 ring-1 ring-slate-200">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-800">
+            Bảng “Lịch trình tóm tắt” trên website
+          </p>
+          <p className="mt-0.5 text-[13px] text-slate-500">
+            Tự dựng từ ô <b className="font-semibold">Bữa ăn</b>,{" "}
+            <b className="font-semibold">Đi kèm</b> và <b className="font-semibold">Nghỉ đêm tại</b>{" "}
+            của từng ngày ở trên. Hiện ngay trên phần chi tiết từng ngày.
+          </p>
+        </div>
+        <Toggle
+          checked={on}
+          onChange={(showGlance) => set({ showGlance })}
+          label="Hiện trên website"
+        />
+      </div>
+      {on && !multi && (
+        <p className="mt-3 text-[13px] text-slate-500">
+          Tour chỉ có 1 ngày nên website không hiện bảng này (thông tin đã có ở phần chi tiết ngày).
+        </p>
+      )}
+      {on && multi && !any && (
+        <p className="mt-3 text-[13px] text-slate-500">
+          Chưa ngày nào điền Bữa ăn, Đi kèm hay Nghỉ đêm nên website chưa hiện bảng này.
+        </p>
+      )}
+      {on && multi && any && (
+        <div className="mt-3 overflow-x-auto rounded-lg bg-white ring-1 ring-slate-200">
+          <table className="w-full text-[13px] text-slate-700">
+            <thead className="bg-slate-50">
+              <tr>
+                <th className={`${th} w-16`}>Ngày</th>
+                <th className={th}>Lịch trình</th>
+                {has.support && <th className={th}>Đi kèm</th>}
+                {has.meals && <th className={th}>Bữa ăn</th>}
+                {has.stay && <th className={th}>Nghỉ đêm</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filled.map((d, i) => (
+                <tr key={d._k ?? i} className="align-top">
+                  <td className="px-3 py-2 font-semibold whitespace-nowrap text-brand-700">
+                    Ngày {d.day}
+                  </td>
+                  <td className="px-3 py-2 font-medium text-slate-800">
+                    {str(d.title).trim() || dash}
+                  </td>
+                  {has.support && (
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {d.support ? supportLabel(d.support) : dash}
+                    </td>
+                  )}
+                  {has.meals && (
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {d.meals?.length ? d.meals.map(mealLabel).join(" · ") : dash}
+                    </td>
+                  )}
+                  {has.stay && <td className="px-3 py-2">{str(d.overnight).trim() || dash}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /* =========================================================================
  * 6. Giá tour (khung giá đầu trang + khung “Bảng giá”)

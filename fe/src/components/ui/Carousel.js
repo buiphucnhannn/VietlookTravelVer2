@@ -277,7 +277,9 @@ export default function Carousel({
           }}
           onDragStart={(e) => e.preventDefault()}
           className={cn(
-            "-mx-2 flex snap-x snap-mandatory scrollbar-none overflow-x-auto overscroll-x-contain pb-2 md:cursor-grab",
+            // Đệm trên / dưới (bù lại bằng lề âm): khung cuộn ngang cắt mọi thứ tràn ra ngoài → chừa chỗ cho thẻ
+            // nhấc lên khi rê chuột, viền vòng (ring) và bóng đổ, không bị cắt bằng phần vòm
+            "-mx-2 -mt-3 -mb-6 flex snap-x snap-mandatory scrollbar-none overflow-x-auto overscroll-x-contain pt-3 pb-8 md:cursor-grab",
             dragging && "cursor-grabbing! select-none [&_*]:pointer-events-none",
           )}
         >

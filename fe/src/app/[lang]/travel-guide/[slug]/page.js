@@ -295,7 +295,9 @@ async function GuidePostPageContent({ params }) {
         <section className="bg-brand-50 py-14 lg:py-[4.5rem]">
           <Container>
             <SectionHeading title={p.guideRelatedTours} />
-            <div className="rail grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {/* 3 thẻ trong khung hẹp hơn trang (max-w-5xl) → cỡ thẻ bằng thẻ "Có thể bạn thích" ở trang tour,
+                không phình to hết bề ngang */}
+            <div className="rail mx-auto grid max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {tours.map((c) => (
                 <TourCard key={c.slug} card={c} lang={lang} labels={labels} />
               ))}

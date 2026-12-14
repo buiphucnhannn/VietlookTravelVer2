@@ -420,7 +420,11 @@ async function TourPageContent({ params }) {
       : [];
 
   // Bảng tóm tắt chỉ khi ít nhất 1 ngày có bữa ăn / nghỉ đêm / đi kèm (tour cũ chưa nhập → chỉ hiện danh sách ngày)
-  const showGlance = tx.itinerary.some((d) => d.meals?.length || d.overnight || d.support);
+  // Bảng tóm tắt chỉ có ích khi tour từ 2 ngày (tour 1 ngày: trùng y phần chi tiết ngày ngay bên dưới)
+  const showGlance =
+    tour.showGlance !== false &&
+    tx.itinerary.length > 1 &&
+    tx.itinerary.some((d) => d.meals?.length || d.overnight || d.support);
 
   const related = relatedTours(tour, 4).map((x) => toCard(x, lang));
   const labels = cardLabels(dict);

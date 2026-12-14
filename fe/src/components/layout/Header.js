@@ -649,58 +649,59 @@ function HeaderView({ lang, nav, labels, contact, pathname, frozen }) {
                 <X className="size-6" />
               </button>
             </div>
-            <nav data-lenis-prevent className="flex-1 scrollbar-thin overflow-y-auto px-3 py-3">
-              {drawerMounted && nav.map((item) => {
-                const expanded = mobileSection === item.key;
-                const groups =
-                  item.type === "tabs"
-                    ? item.tabs.flatMap((t) =>
-                        t.columns.map((c) => ({ ...c, title: c.title || t.label })),
-                      )
-                    : item.type === "columns"
-                      ? item.columns
-                      : [{ links: item.links }, ...(item.aside ? [item.aside] : [])];
-                return (
-                  <div key={item.key} className="border-b border-border/70">
-                    <button
-                      type="button"
-                      className="flex w-full items-center justify-between px-2 py-3.5 text-left text-[1.05rem] font-semibold text-ink"
-                      aria-expanded={expanded}
-                      onClick={() => setMobileSection(expanded ? null : item.key)}
-                    >
-                      {item.label}
-                      <ChevronDown
-                        className={cn("size-5 transition-transform", expanded && "rotate-180")}
-                      />
-                    </button>
-                    {expanded && (
-                      <div className="space-y-4 px-2 pb-4">
-                        {groups.map((g, i) => (
-                          <div key={i}>
-                            {g.title?.trim() && (
-                              <p className="mb-1 text-xs font-bold tracking-wider text-brand-600 uppercase">
-                                {g.title}
-                              </p>
-                            )}
-                            <ul className="grid grid-cols-2 gap-x-3">
-                              {g.links.map((l) => (
-                                <li key={l.href + l.label}>
-                                  <Link
-                                    href={l.href}
-                                    className="block py-2.5 text-sm leading-snug text-muted hover:text-sun-500"
-                                  >
-                                    {l.label}
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+            <nav data-lenis-prevent className="scroll-soft flex-1 overflow-y-auto px-3 py-3">
+              {drawerMounted &&
+                nav.map((item) => {
+                  const expanded = mobileSection === item.key;
+                  const groups =
+                    item.type === "tabs"
+                      ? item.tabs.flatMap((t) =>
+                          t.columns.map((c) => ({ ...c, title: c.title || t.label })),
+                        )
+                      : item.type === "columns"
+                        ? item.columns
+                        : [{ links: item.links }, ...(item.aside ? [item.aside] : [])];
+                  return (
+                    <div key={item.key} className="border-b border-border/70">
+                      <button
+                        type="button"
+                        className="flex w-full items-center justify-between px-2 py-3.5 text-left text-[1.05rem] font-semibold text-ink"
+                        aria-expanded={expanded}
+                        onClick={() => setMobileSection(expanded ? null : item.key)}
+                      >
+                        {item.label}
+                        <ChevronDown
+                          className={cn("size-5 transition-transform", expanded && "rotate-180")}
+                        />
+                      </button>
+                      {expanded && (
+                        <div className="space-y-4 px-2 pb-4">
+                          {groups.map((g, i) => (
+                            <div key={i}>
+                              {g.title?.trim() && (
+                                <p className="mb-1 text-xs font-bold tracking-wider text-brand-600 uppercase">
+                                  {g.title}
+                                </p>
+                              )}
+                              <ul className="grid grid-cols-2 gap-x-3">
+                                {g.links.map((l) => (
+                                  <li key={l.href + l.label}>
+                                    <Link
+                                      href={l.href}
+                                      className="block py-2.5 text-sm leading-snug text-muted hover:text-sun-500"
+                                    >
+                                      {l.label}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
             </nav>
             <div className="space-y-3 border-t border-border px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <Link
