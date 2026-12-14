@@ -33,6 +33,7 @@ import RoutesExplorer from "@/components/car/RoutesExplorer";
 import ReviewSource from "@/components/home/ReviewSource";
 import { WeChatIcon, WhatsAppIcon, ZaloIcon } from "@/components/ui/BrandIcons";
 import { cn } from "@/lib/utils";
+import { cdnImage } from "@/lib/image-loader";
 import { subgrid } from "@/lib/subgrid";
 
 export async function generateMetadata({ params }) {
@@ -102,12 +103,11 @@ export default async function CarRentalPage({ params }) {
       <JsonLd data={jsonLd} />
 
       {/* ========== HERO ========== */}
-      {/* Hero: ẢNH THẬT xe chạy trên đèo Hà Giang (yêu cầu 31/10, mục 2 – bớt cảm giác ảnh minh hoạ).
-          Ảnh: Pexels #28315416 (giấy phép miễn phí thương mại). */}
+      {/* Hero: ảnh của khách (Drive "Thuê Xe") – xe trên cung đường núi lúc bình minh. Đổi được trong CMS. */}
       <section className="relative isolate flex flex-col overflow-hidden bg-[#0b1b2b] text-white lg:min-h-[min(100svh,960px)]">
         <Image
           src={p.heroImage}
-          alt="Private car on the Ha Giang mountain pass, Vietnam"
+          alt="Private car on a mountain road at sunrise, Vietnam"
           fill
           preload
           fetchPriority="high"
@@ -273,13 +273,16 @@ export default async function CarRentalPage({ params }) {
               {carAreas.map((a, i) => (
                 <div
                   key={a.key}
-                  className={`group relative overflow-hidden rounded-3xl ${i === 0 ? "col-span-2 row-span-2 min-h-72" : "min-h-44"}`}
+                  className={`group relative overflow-hidden rounded-3xl bg-[#0e2236] bg-cover bg-center ${i === 0 ? "col-span-2 row-span-2 min-h-72" : "min-h-44"}`}
+                  style={{ backgroundImage: `url("${cdnImage(a.image, 32, 60)}")` }}
                 >
                   <Image
                     src={a.image}
                     alt={tr(a.name, lang)}
                     fill
-                    sizes="(min-width: 768px) 25vw, 50vw"
+                    sizes={
+                      i === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 50vw"
+                    }
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                   <span className="absolute inset-0 bg-gradient-to-t from-[#0b1b2b]/85 via-transparent" />
@@ -393,7 +396,7 @@ export default async function CarRentalPage({ params }) {
         </section>
       )}
 
-      {/* ========== KHÁCH HÀNG NÓI GÌ (CMS → Đánh giá khách; không có đánh giá → ẩn khối) ========== */}
+      {/* ========== KHÁCH HÀNG NÓI GÌ (CMS → Đánh giá khách; không có đánh giá → ẩn khối). Nhận xét cắt 5 dòng như trang chủ — bấm thẻ mở trang gốc đọc đủ ========== */}
       {reviews.length > 0 && !hidden.reviews && (
         <section className="bg-[#f6f1e8] py-14 lg:py-[4.5rem]">
           <Container>
@@ -415,7 +418,7 @@ export default async function CarRentalPage({ params }) {
                     className="w-fit rounded-full bg-amber-brand/15 px-3 py-1"
                     size={13}
                   />
-                  <blockquote className="mt-5 flex-1 leading-relaxed whitespace-pre-line text-ink/85">
+                  <blockquote className="mt-5 line-clamp-5 flex-1 leading-relaxed whitespace-pre-line text-ink/85">
                     {r.text}
                   </blockquote>
                   <figcaption className="mt-6 flex items-center gap-3 border-t border-border pt-5 md:self-start">

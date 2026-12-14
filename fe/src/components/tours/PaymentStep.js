@@ -57,15 +57,12 @@ export default function PaymentStep({ lang, code, offer, summary, p }) {
   ].filter(Boolean);
 
   return (
-    // Khung dính (màn hình lớn): phần thông tin cuộn khi màn hình quá thấp, nút thanh toán + dòng tin cậy luôn ở đáy
+    // Khung dính (màn hình lớn): không cuộn bên trong — cao hơn màn hình thì cả khung cuộn theo trang
     <div
       className="animate-fade-up space-y-5 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:space-y-0"
       aria-live="polite"
     >
-      <div
-        data-bk-scroll
-        className="scroll-soft space-y-5 lg:-mx-2 lg:-my-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-2 lg:py-1 bk-mid:space-y-3 bk-compact:space-y-2.5"
-      >
+      <div data-bk-scroll className="space-y-5 bk-mid:space-y-3 bk-compact:space-y-2.5">
         <div className="text-center">
           <p className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">

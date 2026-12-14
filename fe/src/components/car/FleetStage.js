@@ -1,20 +1,76 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
-import { ArrowRight, Briefcase, Check, Crown, Users } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image, { getImageProps } from "next/image";
+import { ArrowRight, Briefcase, Bus, Check, Crown, Users } from "lucide-react";
 import { cn, formatUSD } from "@/lib/utils";
+import { cdnImage } from "@/lib/image-loader";
 import { useCarQuote } from "./CarQuote";
 
 /**
  * "Sân khấu" đội xe: chọn hạng xe theo số chỗ (lưới ô đều nhau), ảnh xe tiêu biểu của hạng
  * trong khung bo góc, kèm thông số, mẫu xe, giá từ và nút chọn xe.
  */
+// Khung ảnh tối đa max-w-2xl (672px); dưới 768px gần hết bề ngang màn hình
+const STAGE_SIZES = "(min-width: 768px) 672px, 92vw";
+const THUMB_SIZES = "80px";
+
+/** Tải trước ảnh vào bộ nhớ đệm trình duyệt, đúng bản (srcset/sizes) mà thẻ <img> thật sẽ chọn */
+const warmed = new Set();
+function warm(src, sizes) {
+  if (!src || typeof window === "undefined" || warmed.has(src + sizes)) return;
+  warmed.add(src + sizes);
+  const { props } = getImageProps({ src, alt: "", fill: true, sizes });
+  const im = new window.Image();
+  im.decoding = "async";
+  if (props.srcSet) {
+    im.sizes = props.sizes;
+    im.srcset = props.srcSet;
+  }
+  im.src = props.src;
+}
+const warmCar = (c) =>
+  c?.images?.forEach((src) => {
+    warm(src, STAGE_SIZES);
+    warm(src, THUMB_SIZES);
+  });
+
 export default function FleetStage({ fleet, t }) {
   const { update, goToQuick } = useCarQuote();
   const [active, setActive] = useState(0);
   const [img, setImg] = useState(0);
   const car = fleet[active];
+  const rootRef = useRef(null);
+
+  // Khi khu đội xe sắp vào màn hình: lúc trình duyệt rảnh, tải trước ảnh của mọi hạng xe
+  // → bấm sang hạng khác là ảnh hiện ngay, không phải chờ.
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    let idle;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        const run = () => {
+          fleet.forEach((c) => c.images?.[0] && warm(c.images[0], STAGE_SIZES)); // ảnh đầu mỗi hạng trước
+          fleet.forEach(warmCar); // rồi tới các ảnh còn lại
+        };
+        idle = window.requestIdleCallback
+          ? requestIdleCallback(run, { timeout: 2500 })
+          : setTimeout(run, 800);
+      },
+      { rootMargin: "600px 0px" },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      if (idle) (window.cancelIdleCallback || clearTimeout)(idle);
+    };
+  }, [fleet]);
+
+  // Rê chuột / chạm / focus vào ô hạng xe → tải ngay ảnh của hạng đó
+  const prime = useCallback((i) => warmCar(fleet[i]), [fleet]);
 
   const select = (i) => {
     setActive(i);
@@ -22,7 +78,7 @@ export default function FleetStage({ fleet, t }) {
   };
 
   return (
-    <div>
+    <div ref={rootRef}>
       {/* Chọn hạng xe: lưới ô đều nhau – 1 hàng 8 ô (≥1280px), 2 hàng 4 ô (tablet),
           vuốt ngang có hít ô (mobile). Số chỗ to làm điểm nhấn, tên hạng xe bên dưới. */}
       <div
@@ -38,6 +94,9 @@ export default function FleetStage({ fleet, t }) {
               role="tab"
               aria-selected={on}
               onClick={() => select(i)}
+              onPointerEnter={() => prime(i)}
+              onTouchStart={() => prime(i)}
+              onFocus={() => prime(i)}
               className={cn(
                 "group relative flex w-[8.5rem] shrink-0 snap-start flex-col items-center justify-center rounded-2xl border px-2 pt-3.5 pb-3 text-center transition duration-300 sm:w-auto",
                 on
@@ -103,16 +162,55 @@ export default function FleetStage({ fleet, t }) {
               style={{ background: `radial-gradient(closest-side, ${car.accent}aa, transparent)` }}
             />
             <div
-              key={`${car.key}-${img}`}
-              className="absolute inset-0 animate-fade-up overflow-hidden rounded-[1.75rem] shadow-[0_30px_60px_-25px_rgba(0,0,0,0.7)] ring-1 ring-white/20"
+              key={car.key}
+              className="absolute inset-0 animate-fade-up overflow-hidden rounded-[1.75rem] bg-[#0e2236] shadow-[0_30px_60px_-25px_rgba(0,0,0,0.7)] ring-1 ring-white/20"
             >
-              <Image
-                src={car.images[img]}
-                alt={`${car.name.label} – ${car.models[0]}`}
-                fill
-                sizes="(min-width: 1024px) 50vw, 90vw"
-                className="object-cover"
-              />
+              {car.images?.length ? (
+                <>
+                  {/* Bản mờ siêu nhẹ (~1KB) hiện ngay trong lúc ảnh nét đang tải → không còn khung trống */}
+                  <div
+                    aria-hidden
+                    className="absolute inset-0 scale-110 bg-cover bg-center blur-xl"
+                    style={{ backgroundImage: `url("${cdnImage(car.images[img], 32, 60)}")` }}
+                  />
+                  {/* Mọi ảnh của hạng xếp chồng sẵn: đổi ảnh nhỏ bên dưới chỉ là đổi độ mờ → tức thì */}
+                  {car.images.map((src, i) => (
+                    <Image
+                      key={src}
+                      src={src}
+                      alt={i === img ? `${car.name.label} – ${car.models[0]}` : ""}
+                      aria-hidden={i !== img}
+                      fill
+                      sizes={STAGE_SIZES}
+                      className={cn(
+                        "object-cover transition-opacity duration-500",
+                        i === img ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                  ))}
+                </>
+              ) : (
+                // Hạng xe chưa có ảnh thật → khung màu theo hạng xe + biểu tượng, số chỗ (không dùng ảnh mạng)
+                <div
+                  className="grid size-full place-items-center bg-[#0e2236] text-center text-white"
+                  style={{
+                    backgroundImage: `radial-gradient(120% 90% at 50% 110%, ${car.accent}66, transparent 60%)`,
+                  }}
+                >
+                  <div>
+                    <Bus aria-hidden className="mx-auto size-20 text-white/85" strokeWidth={1.25} />
+                    <p className="mt-4 text-5xl font-extrabold tracking-tight">
+                      {car.seats}
+                      <span className="ml-1.5 text-base font-semibold text-white/60 uppercase">
+                        {t.seats}
+                      </span>
+                    </p>
+                    <p className="mt-1 text-sm text-white/70">
+                      {car.models.slice(0, 2).join(" · ")}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
           {/* các mẫu xe thực tế trong hạng */}
@@ -123,6 +221,7 @@ export default function FleetStage({ fleet, t }) {
                   key={src}
                   type="button"
                   onClick={() => setImg(i)}
+                  onPointerEnter={() => warm(src, STAGE_SIZES)}
                   aria-label={`Model ${i + 1}`}
                   className={cn(
                     "relative h-14 w-20 overflow-hidden rounded-xl border-2 transition",
@@ -131,7 +230,7 @@ export default function FleetStage({ fleet, t }) {
                       : "border-white/15 bg-white/5 hover:bg-white/10",
                   )}
                 >
-                  <Image src={src} alt="" fill sizes="80px" className="object-cover" />
+                  <Image src={src} alt="" fill sizes={THUMB_SIZES} className="object-cover" />
                 </button>
               ))}
             </div>

@@ -227,24 +227,24 @@ function ItineraryGlance({ days, lang, t, c }) {
       >
         <thead>
           <tr className="bg-surface text-xs font-bold tracking-wide whitespace-nowrap text-brand-700 uppercase">
-            <th scope="col" className="w-[6.25rem] px-4 py-3">
+            <th scope="col" className="w-[6.25rem] px-4 py-3 text-center">
               {t.colDay}
             </th>
             <th scope="col" className="px-3 py-3">
               {t.colItinerary}
             </th>
             {has.support && (
-              <th scope="col" className="px-3 py-3">
+              <th scope="col" className="px-3 py-3 text-center">
                 {t.colSupport}
               </th>
             )}
             {has.meals && (
-              <th scope="col" className="px-3 py-3">
+              <th scope="col" className="px-3 py-3 text-center">
                 {t.colMeals}
               </th>
             )}
             {has.stay && (
-              <th scope="col" className="px-3 py-3 pr-4">
+              <th scope="col" className="px-3 py-3 pr-4 text-center">
                 {t.colStay}
               </th>
             )}
@@ -254,23 +254,34 @@ function ItineraryGlance({ days, lang, t, c }) {
           {days.map((d, i) => (
             <tr key={i} className="align-top [&>*]:border-t [&>*]:border-border">
               <td className="px-4 py-3">
-                <span className={dayChip}>{dayLabel(d)}</span>
+                <span className={cn(dayChip, "mx-auto")}>{dayLabel(d)}</span>
               </td>
               <th scope="row" className="px-3 py-3 leading-snug font-semibold text-ink">
                 {stripMealCodes(d.title, d.meals) || empty}
               </th>
               {has.support && (
-                <td className="px-3 py-3 text-ink/85">{d.support ? supportLabel(d) : empty}</td>
+                <td className="px-3 py-3 text-center text-ink/85">
+                  {d.support ? supportLabel(d) : empty}
+                </td>
               )}
               {has.meals && (
-                <td className="px-3 py-3 text-ink/85">
-                  {d.meals?.length ? <MealList meals={d.meals} lang={lang} /> : empty}
+                <td className="px-3 py-3 text-center text-ink/85">
+                  {/* mỗi bữa 1 dòng, căn giữa ngay dưới tên cột */}
+                  {d.meals?.length ? (
+                    <MealList
+                      meals={d.meals}
+                      lang={lang}
+                      className="flex-col flex-nowrap items-center"
+                    />
+                  ) : (
+                    empty
+                  )}
                 </td>
               )}
               {has.stay && (
-                <td className="min-w-[8.5rem] px-3 py-3 pr-4 text-ink/85">
+                <td className="min-w-[8.5rem] px-3 py-3 pr-4 text-center text-ink/85">
                   {d.overnight ? (
-                    <span className="inline-flex items-start gap-1.5">
+                    <span className="inline-flex items-start gap-1.5 text-left">
                       <BedDouble className="mt-0.5 size-3.5 shrink-0 text-brand-600" aria-hidden />
                       {d.overnight}
                     </span>
@@ -951,11 +962,12 @@ async function TourPageContent({ params }) {
 
           {/* Khối đặt tour dính bên phải */}
           <div id="book" className="relative min-w-0 scroll-mt-36 lg:flex lg:flex-col">
-            {/* Dính ngay dưới header (108px + 12px); cao tối đa = màn hình − 132px → luôn thấy trọn khung & nút đặt.
+            {/* Dính ngay dưới header (108px + 12px). Khung không cuộn bên trong: cao hơn màn hình thì StickySide cho cả
+                khung cuộn theo trang tới khi lộ hết phần đáy rồi mới dính → mọi ô, dòng đồng ý, captcha luôn thấy đủ.
                 BookingWidget tự đo và đặt data-density (roomy / mid / compact) lên khung này: rộng rãi nhất mà vẫn vừa.
                 Khối "Liên hệ trực tiếp" xếp dưới khung khi màn hình còn chỗ, không thì nằm cuối cột (TourSide) */}
             <TourSide
-              cardClassName="rounded-2xl bg-white p-5 shadow-[0_24px_60px_-30px_rgba(15,62,95,0.5)] ring-1 ring-border lg:flex lg:max-h-[calc(100dvh-8.25rem)] lg:flex-col xl:p-6 bk-mid:p-5 bk-compact:p-4"
+              cardClassName="rounded-2xl bg-white p-5 shadow-[0_24px_60px_-30px_rgba(15,62,95,0.5)] ring-1 ring-border lg:flex lg:flex-col xl:p-6 bk-mid:p-5 bk-compact:p-4"
               contact={{
                 title: p.tourAskTitle,
                 text: p.tourContactText,

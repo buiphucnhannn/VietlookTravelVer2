@@ -43,7 +43,7 @@ function walkPath(root, path, lang) {
 export function sourceOf(def, ctx, lang) {
   if (def == null) return undefined;
   if (typeof def !== "string") return pickLang(def, lang); // mảng / object cố định
-  if (def.startsWith("/")) return def; // ảnh có sẵn
+  if (def.startsWith("/") || /^https?:\/\//.test(def)) return def; // ảnh có sẵn / ảnh trên CDN
   if (def.startsWith("data:")) {
     const [name, ...rest] = def.slice(5).split(".");
     return walkPath(ctx?.data?.[name], rest.join("."), lang);

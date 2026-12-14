@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Expand } from "lucide-react";
+import { cdnImage } from "@/lib/image-loader";
 
 const Lightbox = dynamic(() => import("@/components/ui/Lightbox"), { ssr: false });
 
@@ -42,7 +43,8 @@ export default function FleetMarquee({ rows }) {
                     tabIndex={copy ? -1 : undefined}
                     aria-hidden={copy || undefined}
                     aria-label={copy ? undefined : `${alt} ${(i % images.length) + 1}`}
-                    className="group/img relative h-36 w-56 shrink-0 cursor-zoom-in overflow-hidden rounded-2xl sm:h-44 sm:w-64"
+                    className="group/img relative h-36 w-56 shrink-0 cursor-zoom-in overflow-hidden rounded-2xl bg-white/10 bg-cover bg-center sm:h-44 sm:w-64"
+                    style={{ backgroundImage: `url("${cdnImage(src, 32, 60)}")` }}
                   >
                     <Image
                       src={src}

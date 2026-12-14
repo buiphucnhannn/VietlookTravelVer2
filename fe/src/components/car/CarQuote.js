@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { createPortal } from "react-dom";
 import { lockScroll, smoothScrollTo } from "@/components/fx/SmoothScroll";
 import Image from "next/image";
-import { ArrowUpDown, Briefcase, Circle, MapPin, Send, Users, X } from "lucide-react";
+import { ArrowUpDown, Briefcase, Bus, Circle, MapPin, Send, Users, X } from "lucide-react";
 import { cn, formatUSD } from "@/lib/utils";
 import { fmtDate, fmtDuration, isTime } from "@/lib/dates";
 import { useVisualViewport } from "@/lib/use-visual-viewport";
@@ -394,8 +394,12 @@ export function QuickQuote({ lang, t, c, places, routes, vehicles }) {
                         {t.bestMatch}
                       </span>
                     )}
-                    <span className="relative h-10 w-16 shrink-0 overflow-hidden rounded-lg">
-                      <Image src={v.image} alt="" fill sizes="64px" className="object-cover" />
+                    <span className="relative grid h-10 w-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-brand-50 text-brand-600">
+                      {v.image ? (
+                        <Image src={v.image} alt="" fill sizes="64px" className="object-cover" />
+                      ) : (
+                        <Bus aria-hidden className="size-5" />
+                      )}
                     </span>
                     <span className="flex-1 leading-tight">
                       <span className="block text-sm font-bold">{v.name}</span>

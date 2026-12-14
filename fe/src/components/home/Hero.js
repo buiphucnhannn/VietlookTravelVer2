@@ -7,8 +7,9 @@ import HeroVideos from "./HeroVideos";
 import { formatCount, formatScore } from "@/lib/review-stats";
 import { cloudinaryVideo, cloudinaryVideoUrl, embedUrl, parseVideo } from "@/lib/video";
 
-// Video nền mặc định: 4 clip cắt từ video do khách cung cấp (file gốc 79 MB lưu NGOÀI repo:
-// assets-goc/vietlooktravel_video.mp4 cạnh thư mục dự án — không để trong public/).
+// Video nền mặc định: 7 cảnh thiên nhiên Việt Nam, mỗi cảnh một kiểu địa hình, không có người.
+// Nguồn: Pexels (giấy phép Pexels: dùng thương mại miễn phí, không cần ghi nguồn). Cắt 5–7 giây, bỏ tiếng,
+// máy tính 1920×1080, điện thoại khung dọc 720×1280.
 // Banner (dòng chữ nhỏ, tiêu đề, mô tả, video / ảnh + chú thích) chỉnh trong CMS → Trang chủ.
 const clip = (name) => ({
   src: `/videos/${name}.mp4`,
@@ -17,22 +18,30 @@ const clip = (name) => ({
   posterMobile: `/videos/${name}-m.webp`,
 });
 const DEFAULT_VIDEOS = [
-  { ...clip("vl2-halong"), caption: { en: "Ha Long Bay", zh: "下龙湾", vi: "Vịnh Hạ Long" } },
+  { ...clip("vn-halong"), caption: { en: "Ha Long Bay", zh: "下龙湾", vi: "Vịnh Hạ Long" } },
   {
-    ...clip("vl2-heritage"),
-    caption: {
-      en: "Ha Long Bay & Hanoi heritage",
-      zh: "下龙湾 · 河内古迹",
-      vi: "Vịnh Hạ Long & di sản Hà Nội",
-    },
+    ...clip("vn-sapa"),
+    caption: { en: "Sapa rice terraces", zh: "沙坝梯田", vi: "Ruộng bậc thang Sa Pa" },
   },
   {
-    ...clip("vl2-mountains"),
-    caption: { en: "Mountains at sunset", zh: "山间日落", vi: "Hoàng hôn trên núi" },
+    ...clip("vn-nho-que"),
+    caption: { en: "Nho Que River, Ha Giang", zh: "河江 · 侬桂河", vi: "Sông Nho Quế, Hà Giang" },
   },
   {
-    ...clip("vl2-golden-bridge"),
-    caption: { en: "Golden Bridge, Da Nang", zh: "岘港金桥", vi: "Cầu Vàng, Đà Nẵng" },
+    ...clip("vn-ninh-binh"),
+    caption: { en: "Ninh Binh at sunset", zh: "宁平日落", vi: "Hoàng hôn Ninh Bình" },
+  },
+  {
+    ...clip("vn-mekong"),
+    caption: { en: "Mekong Delta", zh: "湄公河三角洲", vi: "Đồng bằng sông Cửu Long" },
+  },
+  {
+    ...clip("vn-rainforest"),
+    caption: { en: "Northern rainforest", zh: "越北雨林", vi: "Rừng nguyên sinh miền Bắc" },
+  },
+  {
+    ...clip("vn-phu-quoc"),
+    caption: { en: "Sunset over Phu Quoc", zh: "富国岛日落", vi: "Hoàng hôn Phú Quốc" },
   },
 ];
 

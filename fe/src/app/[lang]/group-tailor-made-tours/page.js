@@ -96,8 +96,8 @@ export default async function GroupTailorMadePage({ params }) {
         />
       </Container>
 
-      {/* Thanh tab kiểu localvietnam */}
-      <div data-scroll-offset className="sticky top-16 z-30 bg-[#dff3f1] lg:top-[108px]">
+      {/* Thanh tab chuyển nhanh tới các khối (không dính khi cuộn) */}
+      <div className="bg-[#dff3f1]">
         {/* Chỉ các mục chuyển tới khối trong trang, căn giữa (nút Free Trip Planning đã có trên header) */}
         <Container>
           <nav className="flex scrollbar-none gap-1 overflow-x-auto py-1 md:justify-center">

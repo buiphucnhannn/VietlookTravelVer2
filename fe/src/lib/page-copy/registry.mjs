@@ -86,7 +86,11 @@ export const PAGE_COPY = {
     thumb: "heroImage",
     fields: {
       // Đầu trang
-      heroImage: image("Ảnh nền đầu trang", "/images/heroes/car-ha-giang-road.webp", HERO_CROP),
+      heroImage: image(
+        "Ảnh nền đầu trang",
+        "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252804/vietlook/cars/c-0628804eebe9294fa1c843614424dd1b.webp",
+        HERO_CROP,
+      ),
       heroEyebrow: text("Dòng chữ nhỏ trên tiêu đề", "car.eyebrow", 80),
       heroTitle: text("Tiêu đề trang", "car.title", 160),
       heroText: para("Đoạn giới thiệu", "car.text", 600),
@@ -116,7 +120,7 @@ export const PAGE_COPY = {
       // Giá đã bao gồm
       includedImage: image(
         "Ảnh nền khối giá đã bao gồm",
-        "/images/cars/ext-saigon-street.webp",
+        "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252811/vietlook/cars/c-e44374d446875af3668a83ca4e2bb2c7.webp",
         BG_CROP,
       ),
       includedTitle: text("Tiêu đề khối giá đã bao gồm", "car.includedTitle", 160),
@@ -128,7 +132,11 @@ export const PAGE_COPY = {
       galleryTitle: text("Tiêu đề dải ảnh xe", "car.galleryTitle", 120),
       gallerySubtitle: para("Mô tả dải ảnh xe", "car.gallerySubtitle", 300),
       // Cách đặt xe
-      howImage: image("Ảnh nền khối cách đặt xe", "/images/cars/int-limo-white.webp", BG_CROP),
+      howImage: image(
+        "Ảnh nền khối cách đặt xe",
+        "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252826/vietlook/cars/c-b746225605b37fa6abd75cef9c56d6a6.webp",
+        BG_CROP,
+      ),
       howTitle: text("Tiêu đề khối cách đặt xe", "car.howTitle", 120),
       how: list("Các bước đặt xe", "car.how", 3, {
         title: text("Tên bước", null, 80),
@@ -149,10 +157,14 @@ export const PAGE_COPY = {
       formSubtitle: para("Mô tả form báo giá", "car.formSubtitle", 300),
       talkTitle: text("Tiêu đề ô liên hệ", "car.talkTitle", 120),
       talkText: para("Mô tả ô liên hệ", "car.talkText", 300),
-      asideImage: image("Ảnh dưới ô liên hệ", "/images/cars/luxury-v3a.webp", {
-        ratio: 16 / 9,
-        width: 1200,
-      }),
+      asideImage: image(
+        "Ảnh dưới ô liên hệ",
+        "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252809/vietlook/cars/c-e7038a8df462c691da3d96a14d9114ef.webp",
+        {
+          ratio: 16 / 9,
+          width: 1200,
+        },
+      ),
     },
   },
 

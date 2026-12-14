@@ -173,7 +173,11 @@ export function Field({ label, required, hint, error, className, children, htmlF
       )}
       {children}
       {hint && !error && <p className="text-xs text-muted">{hint}</p>}
-      {error && <p className="text-xs font-medium text-sun-600">{error}</p>}
+      {error && (
+        <p data-field-error className="text-xs font-medium text-sun-600">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

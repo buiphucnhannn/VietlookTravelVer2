@@ -19,7 +19,10 @@
       "zh": "",
       "vi": ""
     },
-    "images": ["/images/cars/sedan-v3a.webp", "/images/cars/sedan-v3b.webp"],
+    "images": [
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252792/vietlook/cars/c-fa88e3c735e0adb48874f3e6ebe537e6.webp",
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252793/vietlook/cars/c-82dae4ea8ba1d80d15fa9b73ceb2d56c.webp"
+    ],
     "models": ["Toyota Vios", "Hyundai Accent", "Honda City", "Mazda 3", "Honda Civic"],
     "ideal": {
       "en": ["Airport transfers", "Business trips", "City tours"],
@@ -52,7 +55,10 @@
       "zh": "",
       "vi": ""
     },
-    "images": ["/images/cars/suv-u1.webp", "/images/cars/suv-u2.webp"],
+    "images": [
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1794450787/vietlook/cars/h-bf6fbb836365ba0e3edc8cacd978a2e9.webp",
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1794450788/vietlook/cars/h-d911782807899f01a52cfb2db2c832b8.webp"
+    ],
     "models": [
       "Hyundai Santa Fe",
       "Toyota Fortuner",
@@ -92,7 +98,12 @@
       "zh": "",
       "vi": ""
     },
-    "images": ["/images/cars/minivan-1.webp", "/images/cars/minivan-2.webp"],
+    "images": [
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1794450790/vietlook/cars/h-2fd598d351ccb660d2c4b1f576c484fd.webp",
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1794450793/vietlook/cars/h-70c163bf0f3a45e7d4abf3c1071215ec.webp",
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1794450794/vietlook/cars/h-aa79953f6fd495f5c7db59e93ab83678.webp",
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1794450795/vietlook/cars/h-962bdca52a029af91c63448427265a42.webp"
+    ],
     "models": ["Toyota Innova", "Mitsubishi Xpander", "Suzuki Ertiga", "Toyota Avanza / Veloz"],
     "ideal": {
       "en": ["Small groups", "Resort transfers", "Multi-day trips"],
@@ -125,7 +136,12 @@
       "zh": "",
       "vi": ""
     },
-    "images": ["/images/cars/luxury-v3a.webp", "/images/cars/luxury-2.webp"],
+    "images": [
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252795/vietlook/cars/c-8a94a256f6d4ac28f194213e10012b77.webp",
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252796/vietlook/cars/c-3f29a8760b195d555034a227b91ac034.webp",
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252797/vietlook/cars/c-b1397c29589f06949d79021fd26e9d69.webp",
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252799/vietlook/cars/c-225ccbd7fdbdf5c98071fc4ce127c185.webp"
+    ],
     "models": ["Kia Carnival", "Kia Sedona", "Toyota Granvia"],
     "ideal": {
       "en": ["VIP guests", "Honeymooners", "Executive transfers"],
@@ -158,7 +174,10 @@
       "zh": "",
       "vi": ""
     },
-    "images": ["/images/cars/limo-1.webp", "/images/cars/limo-v3b.webp"],
+    "images": [
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252800/vietlook/cars/c-196da6737a9025a7ef1f582c9bd67228.webp",
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252801/vietlook/cars/c-410163b3e8998b3b0453754447ea1230.webp"
+    ],
     "models": ["DCar Limousine", "Auto Kingdom", "Ford Tourneo", "Hyundai Starex"],
     "ideal": {
       "en": ["Halong & Sapa trips", "Corporate guests", "Families with seniors"],
@@ -191,7 +210,10 @@
       "zh": "",
       "vi": ""
     },
-    "images": ["/images/cars/van16-1.webp", "/images/cars/van16-2.webp"],
+    "images": [
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252802/vietlook/cars/c-f8ada94acdf859cd965588b656ce130b.webp",
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797252803/vietlook/cars/c-223740a5beee31d45425218f7f29f63a.webp"
+    ],
     "models": ["Ford Transit", "Hyundai Solati", "Toyota Hiace"],
     "ideal": {
       "en": ["Group tours", "Team outings", "Airport groups"],
@@ -224,7 +246,10 @@
       "zh": "",
       "vi": ""
     },
-    "images": ["/images/cars/coach29-u1.webp", "/images/cars/coach29-u2.webp"],
+    "images": [
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797253980/vietlook/cars/c-09ef10e217929905919dfc54e6384936.webp",
+      "https://res.cloudinary.com/dzpmroj28/image/upload/v1797253981/vietlook/cars/c-f07bd550e2b1cab9e5d7b91b119d7dce.webp"
+    ],
     "models": ["Toyota Coaster", "Hyundai County", "Thaco Meadow"],
     "ideal": {
       "en": ["School & study tours", "Incentive groups", "Weddings"],
@@ -257,7 +282,7 @@
       "zh": "",
       "vi": ""
     },
-    "images": ["/images/cars/coach45-u1.webp", "/images/cars/coach45-u2.webp"],
+    "images": [],
     "models": ["Hyundai Universe", "Thaco"],
     "ideal": {
       "en": ["MICE & conferences", "Large tour groups", "Event shuttles"],

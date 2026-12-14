@@ -115,9 +115,9 @@ const extraLabel = (x, lang) =>
 
 /*
  * Khung đặt tour dính bên phải (màn hình lớn): khung cao tối đa = màn hình − header (xem trang tour),
- * nội dung xếp dọc — phần giữa chỉ cuộn khi màn hình quá thấp, nút đặt luôn ở đáy khung.
+ * nội dung xếp dọc, nút đặt ở đáy khung; khung cao hơn màn hình thì cả khung cuộn theo trang (StickySide).
  * Độ thoáng theo NỘI DUNG của bước đang hiện (không theo chiều cao màn hình): khung tự đo và chọn mức rộng rãi nhất
- * mà vẫn vừa — roomy (mặc định) → mid → compact; compact vẫn không vừa mới cho phần giữa cuộn.
+ * mà vẫn vừa — roomy (mặc định) → mid → compact. Dòng báo lỗi không tính vào phép đo.
  * Mức được ghi vào data-density của khung (thẻ cha); kiểu dáng theo biến thể bk-mid: / bk-compact: (theme.css).
  */
 const DENSITIES = ["roomy", "mid", "compact"];
@@ -133,22 +133,27 @@ function fitDensity(root) {
   };
   if (!window.matchMedia("(min-width: 1024px)").matches) return setLevel("roomy");
   const cur = DENSITIES.indexOf(card.dataset.density || "roomy");
-  const avail = parseFloat(getComputedStyle(card).maxHeight) || window.innerHeight - 132;
-  for (const [i, lvl] of DENSITIES.entries()) {
-    setLevel(lvl); // đổi thuộc tính → đọc kích thước ngay (cùng khung hình, chưa vẽ → không nháy)
-    const over = [...card.querySelectorAll("[data-bk-scroll]")].reduce(
-      (n, el) => n + Math.max(0, el.scrollHeight - el.clientHeight),
-      0,
-    );
-    const slack = i < cur ? HYSTERESIS : 0;
-    if (over <= 1 && card.offsetHeight <= avail - slack) return;
+  const avail = window.innerHeight - 132;
+  // Dòng báo lỗi (thiếu ngày, thiếu tên…) KHÔNG tính vào phép đo → hiện lỗi không làm khung đột ngột co chữ / ô nhỏ lại.
+  // Ẩn tạm trong lúc đo rồi trả lại ngay (cùng khung hình, chưa vẽ → không nháy).
+  const transient = [...card.querySelectorAll('[role="alert"], [data-field-error]')];
+  const saved = transient.map((el) => el.style.display);
+  transient.forEach((el) => (el.style.display = "none"));
+  try {
+    for (const [i, lvl] of DENSITIES.entries()) {
+      setLevel(lvl);
+      const slack = i < cur ? HYSTERESIS : 0;
+      if (card.offsetHeight <= avail - slack) return;
+    }
+    // compact vẫn cao hơn màn hình → giữ compact; cả khung cuộn theo trang (StickySide), không cuộn bên trong
+  } finally {
+    transient.forEach((el, i) => (el.style.display = saved[i]));
   }
-  // compact vẫn dư → giữ compact, phần giữa cuộn (nút đặt luôn ở đáy khung)
 }
 const frameCls = "relative lg:flex lg:min-h-0 lg:flex-1 lg:flex-col";
 // -mx/-my + px/py: chừa chỗ cho viền sáng (ring) khi chọn ô, không bị cắt bởi vùng cuộn
-const scrollCls =
-  "scroll-soft lg:-mx-2 lg:-my-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-2 lg:py-1";
+// Không cuộn bên trong khung (khung cao hơn màn hình → cả khung cuộn theo trang, xem StickySide)
+const scrollCls = "";
 const inputCls = "bk-mid:h-11 bk-compact:h-9";
 
 /** Đặt tour online: chọn ngày, người lớn, trẻ em (độ tuổi) → giá tạm tính → gửi yêu cầu. */
@@ -375,7 +380,7 @@ export default function BookingWidget({ lang, tour, t, c, payment, smallGroup })
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className={frameCls}>
-      {/* Phần nội dung: mức compact vẫn không vừa mới cuộn bên trong (phương án cuối) — nút đặt luôn nằm ở đáy khung */}
+      {/* Phần nội dung (không cuộn bên trong) — nút đặt ở đáy khung */}
       <div
         data-bk-scroll
         className={cn(
