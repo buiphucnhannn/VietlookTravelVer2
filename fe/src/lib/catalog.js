@@ -48,84 +48,84 @@ async function get(path) {
 async function loadTours() {
   "use cache";
   cacheTag("tours");
-  cacheLife("hours");
+  cacheLife("content");
   return (await get("/tours")) ?? [];
 }
 
 async function loadTour(slug) {
   "use cache";
   cacheTag("tours", `tour:${slug}`);
-  cacheLife("hours");
+  cacheLife("content");
   return get(`/tours/${encodeURIComponent(slug)}`);
 }
 
 async function loadDestinations() {
   "use cache";
   cacheTag("destinations");
-  cacheLife("hours");
+  cacheLife("content");
   return (await get("/destinations")) ?? [];
 }
 
 async function loadThemes() {
   "use cache";
   cacheTag("themes");
-  cacheLife("hours");
+  cacheLife("content");
   return (await get("/themes")) ?? [];
 }
 
 async function loadArticles() {
   "use cache";
   cacheTag("articles");
-  cacheLife("hours");
+  cacheLife("content");
   return (await get("/articles")) ?? [];
 }
 
 async function loadArticle(slug) {
   "use cache";
   cacheTag("articles", `article:${slug}`);
-  cacheLife("hours");
+  cacheLife("content");
   return get(`/articles/${encodeURIComponent(slug)}`);
 }
 
 async function loadTaxonomy() {
   "use cache";
   cacheTag("taxonomy");
-  cacheLife("hours");
+  cacheLife("content");
   return (await get("/taxonomy")) ?? { categories: [], authors: [] };
 }
 
 async function loadServices() {
   "use cache";
   cacheTag("services");
-  cacheLife("hours");
+  cacheLife("content");
   return (await get("/services")) ?? { cars: [], carAreas: [], visaTypes: [], fastTrack: [] };
 }
 
 async function loadPages() {
   "use cache";
   cacheTag("pages");
-  cacheLife("hours");
+  cacheLife("content");
   return (await get("/pages")) ?? [];
 }
 
 async function loadReviews() {
   "use cache";
   cacheTag("reviews");
-  cacheLife("hours");
+  cacheLife("content");
   return (await get("/reviews")) ?? [];
 }
 
 async function loadHome() {
   "use cache";
   cacheTag("settings");
-  cacheLife("hours");
+  cacheLife("content");
   return (await get("/home")) ?? {};
 }
 
 async function loadSite() {
   "use cache";
   cacheTag("settings");
-  cacheLife("hours");
+  cacheLife("content");
   return (await get("/site")) ?? { tracking: {} };
 }
 
@@ -136,7 +136,9 @@ async function loadSite() {
 async function loadPaymentConfig() {
   "use cache";
   cacheTag("settings", "payment");
-  cacheLife("minutes");
+  // Trước là "minutes": mọi trang tour đọc cấu hình này → cả trang tour bị tạo lại mỗi phút.
+  // CMS lưu cài đặt 9Pay đã xoá thẻ "settings" ngay → không cần làm mới theo phút.
+  cacheLife("content");
   try {
     return (await get("/payment-config")) ?? { enabled: false };
   } catch {
@@ -149,7 +151,7 @@ export const getPaymentConfig = cache(loadPaymentConfig);
 async function loadPageCopy(key) {
   "use cache";
   cacheTag("pages", `page:${key}`);
-  cacheLife("hours");
+  cacheLife("content");
   return (await get(`/page-copy/${encodeURIComponent(key)}`)) ?? {};
 }
 

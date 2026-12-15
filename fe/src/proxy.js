@@ -192,9 +192,10 @@ async function guardAdmin(request) {
 /* ---------------- 3. Website: slug hợp lệ ---------------- */
 
 // Slug lấy từ backend (nội dung sửa trong CMS). Nhớ NGẮN vì bộ nhớ proxy rải trên nhiều máy chủ:
-// slug đã biết dùng lại tối đa 60s (stale-while-revalidate); slug lạ hỏi lại nếu danh sách cũ hơn 2s (bài / tour vừa đăng hiện ngay).
-const SLUG_TTL = 60_000;
-const SLUG_TTL_MISS = 2_000;
+// slug đã biết dùng lại tối đa 5 phút (stale-while-revalidate); slug lạ hỏi lại nếu danh sách cũ hơn 30s
+// (bài / tour vừa đăng hiện sau tối đa 30s; bot dò link lung tung không làm proxy gọi backend liên tục).
+const SLUG_TTL = 5 * 60_000; // làm mới danh sách đường dẫn mỗi 5 phút
+const SLUG_TTL_MISS = 30_000; // gặp đường dẫn lạ (bot dò link): tải lại tối đa mỗi 30 giây
 let slugCache = { at: 0, data: null };
 let slugLoading = null;
 
