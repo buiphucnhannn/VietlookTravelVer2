@@ -14,11 +14,12 @@ const oldSiteRedirects = JSON.parse(
 const nextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
-  // Hồ sơ cache nội dung website (lib/catalog.js): tạo lại trang tối đa mỗi 6 giờ, dữ liệu cũ nhất 1 ngày.
-  // CMS lưu → xoá cache đúng thẻ ngay (lib/revalidate.js), nên khách vẫn thấy thay đổi tức thì;
-  // thưa lần tạo lại → bớt ISR Writes / Reads / Fast Origin Transfer trên Vercel.
+  // Hồ sơ cache nội dung website (lib/catalog.js): tự tạo lại trang tối đa mỗi 7 ngày, bỏ hẳn sau 30 ngày không ai vào.
+  // Nội dung vẫn mới ngay vì CMS lưu → xoá cache đúng thẻ (lib/revalidate.js); backend tự cập nhật số đánh giá
+  // cũng gọi /api/revalidate. Làm mới theo giờ chỉ khiến bot quét lại toàn bộ ~2.000 trang nhiều lần mỗi ngày
+  // → tốn ISR Writes / Fast Origin Transfer trên Vercel mà nội dung không đổi.
   cacheLife: {
-    content: { stale: 300, revalidate: 21600, expire: 86400 },
+    content: { stale: 300, revalidate: 604800, expire: 2592000 },
   },
   // URL web cũ có "/" cuối (WordPress): khớp thẳng redirects() bên dưới → 1 bước 301, không qua bước 308 bỏ "/"
   // (các URL "/" cuối khác do proxy.js chuyển 301 sang bản không "/")
